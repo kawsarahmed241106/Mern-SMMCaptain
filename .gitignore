@@ -7,6 +7,10 @@ client/dist/
 .env.*
 !.env.example
 
+.env.example
+.env.example.
+!.env.example.example
+
 # Logs and OS files
 *.log
 npm-debug.log*
