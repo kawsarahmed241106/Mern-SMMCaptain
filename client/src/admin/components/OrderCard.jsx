@@ -1,0 +1,177 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../AuthContext.jsx';
+import {
+  formatDate,
+  formatUsd,
+  getRemainingBalance,
+  normaliseStatus,
+  ORDER_STATUSES,
+  statusLabel
+} from '../format.js';
+import { OrderDetails } from './OrderDetails.jsx';
+
+const dhakaDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Dhaka', day: 'numeric', month: 'long', year: 'numeric' });
+const dhakaTime = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dhaka', hour: 'numeric', minute: '2-digit', hour12: true });
+
+function remainingText(ms) {
+  if (ms <= 0) return 'Due now — completing automatically';
+  const minutes = Math.floor(ms / 60000);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const mins = minutes % 60;
+  return [days && `${days}d`, (days || hours) && `${hours}h`, `${mins}m`].filter(Boolean).join(' ');
+}
+
+function OrderTimer({ order, now }) {
+  const days = Number(order.details?.days);
+  const items = [];
+  if (order.processingStartedAt) items.push(['Order start', formatDate(order.processingStartedAt)]);
+  if (Number.isInteger(days) && days > 0 && order.processingStartedAt) items.push(['Duration', `${days} day${days === 1 ? '' : 's'}`]);
+  if (order.status !== 'partial' && order.completionAt) {
+    const at = new Date(order.completionAt);
+    items.push(['Expected completion date', dhakaDate.format(at)]);
+    items.push(['Expected completion time', `${dhakaTime.format(at)} (Bangladesh time)`]);
+    if (order.status === 'processing') {
+      items.push(['Remaining time', remainingText(at.getTime() - now)]);
+      const reminder = new Date(at.getTime() - (days === 1 ? 6 : 24) * 3600000);
+      items.push(['Expiry reminder', reminder.getTime() > now ? formatDate(reminder) : 'Sent or due now']);
+    }
+  }
+  if (order.completedAt) items.push(['Completed', formatDate(order.completedAt)]);
+  if (order.status === 'processing') {
+    const remaining = getRemainingBalance(order, now);
+    if (remaining !== null) items.push(['Remaining balance', formatUsd(remaining)]);
+  }
+  if (order.status === 'partial' && order.partialReason) items.push(['Partial reason', order.partialReason]);
+  if (order.status === 'cancelled' && order.cancellationReason) items.push(['Cancellation reason', order.cancellationReason]);
+  if (['partial', 'cancelled'].includes(order.status) && order.statusNote) items.push(['Additional info', order.statusNote]);
+  if (!items.length) return null;
+  return <div className="order-timer">{items.map(([label, value]) => <p key={label}>{`${label}: ${value}`}</p>)}</div>;
+}
+
+const REASON_FORMS = {
+  partial: {
+    reasonLabel: 'Reason for partial completion *',
+    placeholder: 'Explain why the order was only partially completed',
+    button: 'Save Partial & send WhatsApp',
+    reasonKey: 'partialReason'
+  },
+  cancelled: {
+    reasonLabel: 'Cancellation reason *',
+    placeholder: 'Explain why this order is being cancelled',
+    button: 'Save cancellation & send WhatsApp',
+    reasonKey: 'cancellationReason'
+  }
+};
+
+export function OrderCard({ order, now, onOrderChange, onEdit, onDelete }) {
+  const { request } = useAuth();
+  const status = normaliseStatus(order.status);
+  const [selectValue, setSelectValue] = useState(status);
+  const [reasons, setReasons] = useState({ partial: order.partialReason || '', cancelled: order.cancellationReason || '' });
+  const [note, setNote] = useState(order.statusNote || '');
+  const [saveMessage, setSaveMessage] = useState({ text: '', error: false });
+  const [busy, setBusy] = useState(false);
+  const isOffline = order.details?.source === 'admin_offline' || order.paymentMethod === 'offline';
+  const reasonForm = REASON_FORMS[selectValue];
+
+  async function saveStatus(nextStatus, extra = {}) {
+    setBusy(true);
+    setSaveMessage({ text: 'Saving…', error: false });
+    try {
+      const { order: updated } = await request(`/admin/orders/${order.id}/status`, { method: 'PATCH', body: { status: nextStatus, ...extra } });
+      setSaveMessage({
+        text: updated.status !== status ? 'Status saved. The WhatsApp message (if enabled) is queued.' : 'Saved.',
+        error: false
+      });
+      onOrderChange(updated, { moved: true });
+    } catch (error) {
+      setSelectValue(status);
+      setSaveMessage({ text: error.message || 'Could not save status.', error: true });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleSelect(event) {
+    const next = event.target.value;
+    setSelectValue(next);
+    if (REASON_FORMS[next]) {
+      setSaveMessage({ text: 'Enter the reason, then save.', error: false });
+      return;
+    }
+    if (next === status) return;
+    const warning = next === 'pending' && status === 'processing'
+      ? 'Move this order back to Pending? Its timer and expiry reminder will be cleared.'
+      : null;
+    if (warning && !window.confirm(warning)) {
+      setSelectValue(status);
+      return;
+    }
+    saveStatus(next);
+  }
+
+  function saveWithReason() {
+    const reason = reasons[selectValue].trim();
+    if (!reason) {
+      setSaveMessage({ text: 'Enter a reason.', error: true });
+      return;
+    }
+    saveStatus(selectValue, { [reasonForm.reasonKey]: reason, statusNote: note.trim() });
+  }
+
+  return (
+    <article className="order-card">
+      <div className="order-head">
+        <div className="order-heading-copy">
+          <div className="order-title-row">
+            <h2>{order.orderNumber}</h2>
+            <span className={`order-type-badge ${isOffline ? 'order-type-offline' : 'order-type-online'}`}>{isOffline ? 'Offline' : 'Online'}</span>
+          </div>
+          <p className="order-date">{formatDate(order.createdAt)}</p>
+        </div>
+        <div className="order-head-actions">
+          <span className={`order-status status-${status}`} aria-label={`Order status: ${statusLabel(status)}`}>{statusLabel(status)}</span>
+          <button className="delete-order-button" type="button" onClick={() => onDelete(order)}>Delete order</button>
+          <button className="edit-order-button" type="button" onClick={() => onEdit(order)}>Edit order</button>
+        </div>
+      </div>
+
+      <OrderTimer order={order} now={now} />
+
+      <div className="order-status-control">
+        <label>Order status</label>
+        <select aria-label={`Change status for ${order.orderNumber}`} value={selectValue} disabled={busy} onChange={handleSelect}>
+          {ORDER_STATUSES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+        </select>
+        {reasonForm && (
+          <div className="status-reason-fields">
+            <label>{reasonForm.reasonLabel}
+              <textarea rows={3} maxLength={1000} placeholder={reasonForm.placeholder}
+                value={reasons[selectValue]} onChange={e => setReasons(current => ({ ...current, [selectValue]: e.target.value }))} />
+            </label>
+            <label>Additional information (optional)
+              <textarea rows={2} maxLength={1000} placeholder="e.g. refund details or next steps" value={note} onChange={e => setNote(e.target.value)} />
+            </label>
+            <div>
+              <button className="button primary" type="button" disabled={busy} onClick={saveWithReason}>{reasonForm.button}</button>
+            </div>
+          </div>
+        )}
+        <span className={`status-save-message${saveMessage.error ? ' is-error' : ''}`} role="status">{saveMessage.text}</span>
+      </div>
+
+      <div className="order-contact">
+        <p>{`Contact WhatsApp: ${order.customerPhone}`}</p>
+        {order.adWhatsapp && <p>{`Message recipient WhatsApp: ${order.adWhatsapp}`}</p>}
+        <Link className="order-wa-link" to={`/whatsapp?tab=logs&order=${encodeURIComponent(order.orderNumber)}`}>WhatsApp messages for this order →</Link>
+      </div>
+
+      <details>
+        <summary>View campaign details</summary>
+        <OrderDetails details={order.details ?? {}} />
+      </details>
+    </article>
+  );
+}

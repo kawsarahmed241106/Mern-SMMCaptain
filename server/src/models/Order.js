@@ -1,0 +1,45 @@
+import mongoose from 'mongoose';
+import { baseSchemaOptions } from './plugins.js';
+
+export const ORDER_STATUSES = ['pending', 'processing', 'partial', 'completed', 'cancelled'];
+export const PAYMENT_STATUSES = ['unpaid', 'creating', 'pending', 'paid', 'failed', 'cancelled'];
+
+// Orders exist only after a verified payment or an admin-created offline order.
+const orderSchema = new mongoose.Schema(
+  {
+    orderNumber: { type: String, required: true, unique: true },
+    createdAt: { type: Date, default: Date.now, index: true },
+    customerPhone: { type: String, required: true },
+    // Digits only, used to search/track by phone however the number was typed.
+    customerPhoneDigits: { type: String, required: true, index: true },
+    adWhatsapp: { type: String, default: '' },
+    details: { type: mongoose.Schema.Types.Mixed, default: {} },
+    status: { type: String, enum: ORDER_STATUSES, default: 'pending' },
+
+    // The checkout token that paid for this order (unique: finalisation is idempotent).
+    paymentToken: { type: String, unique: true, sparse: true, select: false },
+    paymentStatus: { type: String, enum: PAYMENT_STATUSES, default: 'unpaid' },
+    paymentInvoiceId: { type: String, default: null },
+    paymentAmount: { type: Number, default: null },
+    paymentMethod: { type: String, default: null },
+    paymentTransactionId: { type: String, default: null },
+    paymentAttemptedAt: { type: Date, default: null },
+    paidAt: { type: Date, default: null },
+
+    processingStartedAt: { type: Date, default: null },
+    completionAt: { type: Date, default: null },
+    completedAt: { type: Date, default: null },
+    cancellationReason: { type: String, default: null },
+    partialReason: { type: String, default: null },
+    // Optional extra text the admin adds to a Partial or Cancelled notification.
+    statusNote: { type: String, default: null },
+    // When the current status was entered (part of the notification idempotency key).
+    statusChangedAt: { type: Date, default: null }
+  },
+  baseSchemaOptions
+);
+
+orderSchema.index({ paymentStatus: 1, createdAt: -1 });
+orderSchema.index({ status: 1, completionAt: 1 });
+
+export const Order = mongoose.model('Order', orderSchema, 'orders');
