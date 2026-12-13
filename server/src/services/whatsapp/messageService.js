@@ -57,7 +57,14 @@ async function createMessage(fields) {
  * Queues the template message for an order event. `eventTime` makes the idempotency key,
  * so repeating the same status change can never send the same message twice.
  */
+/** Order messages an admin can switch on or off for an offline order. */
+export const ORDER_MESSAGE_TYPES = ['order_confirmation', 'order_processing', 'expiry_reminder', 'order_completed', 'order_cancelled', 'order_partial'];
+
+/** Online orders send every message; an offline order only the ones the admin picked. */
+export const orderAllowsMessage = (order, type) => !Array.isArray(order.whatsappMessages) || order.whatsappMessages.includes(type);
+
 export async function notifyOrder(order, type, eventTime = order.statusChangedAt || order.createdAt) {
+  if (!orderAllowsMessage(order, type)) return null;
   const template = await getTemplate(type);
   if (!template.enabled) return null;
   const phone = toWhatsappNumber(order.customerPhone);
@@ -102,7 +109,7 @@ export async function cancelOrderReminders(orderId, reason = 'Order changed befo
  * Reminders planned for an older completion time are cancelled.
  */
 export async function scheduleExpiryReminder(order) {
-  if (order.status !== 'processing' || !order.completionAt) {
+  if (order.status !== 'processing' || !order.completionAt || !orderAllowsMessage(order, 'expiry_reminder')) {
     await cancelOrderReminders(order._id);
     return null;
   }

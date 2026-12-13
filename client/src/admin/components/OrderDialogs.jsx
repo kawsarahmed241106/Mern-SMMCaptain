@@ -159,11 +159,24 @@ function isFacebookVideoLink(value) {
   }
 }
 
+/** WhatsApp messages an offline order can send; all are on by default. */
+const OFFLINE_MESSAGES = [
+  ['order_confirmation', 'Order placed'],
+  ['order_processing', 'Order processing'],
+  ['expiry_reminder', 'Expiry reminder'],
+  ['order_completed', 'Order completed'],
+  ['order_cancelled', 'Order cancelled'],
+  ['order_partial', 'Order partial']
+];
+
 function OfflineOrderForm({ onCreated, onCancel }) {
   const { request } = useAuth();
   const [fields, setFields] = useState({ customerName: '', customerPhone: '', orderDescription: '', facebookVideoLink: '', durationDays: '1', dailyBudgetUsd: '2' });
+  const [messages, setMessages] = useState(() => OFFLINE_MESSAGES.map(([type]) => type));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const allMessages = messages.length === OFFLINE_MESSAGES.length;
+  const toggleMessage = type => setMessages(current => (current.includes(type) ? current.filter(t => t !== type) : [...current, type]));
   const set = name => event => setFields(current => ({ ...current, [name]: event.target.value }));
   const total = (Number(fields.durationDays) || 0) * (Number(fields.dailyBudgetUsd) || 0);
 
@@ -188,7 +201,8 @@ function OfflineOrderForm({ onCreated, onCancel }) {
           orderDescription: fields.orderDescription.trim(),
           facebookVideoLink: link,
           durationDays: Number(fields.durationDays),
-          dailyBudgetUsd: Number(fields.dailyBudgetUsd)
+          dailyBudgetUsd: Number(fields.dailyBudgetUsd),
+          whatsappMessages: messages
         }
       });
       onCreated(order);
@@ -215,7 +229,23 @@ function OfflineOrderForm({ onCreated, onCancel }) {
       <input id="offlineOrderDays" type="number" min="1" max="365" required value={fields.durationDays} onChange={set('durationDays')} />
       <label htmlFor="offlineDailyBudget">Daily boost budget (USD) *</label>
       <input id="offlineDailyBudget" type="number" max="1000" step="0.01" required value={fields.dailyBudgetUsd} onChange={set('dailyBudgetUsd')} />
-      <p className="offline-budget-total" aria-live="polite">Total ad budget: <strong>{`$${total.toFixed(2)}`}</strong></p>
+      <p className="offline-budget-total" aria-live="polite">Total ad budget: <strong>{`${total.toFixed(2)}`}</strong></p>
+      <fieldset className="offline-messages">
+        <legend>
+          WhatsApp messages to send
+          <button type="button" className="offline-messages-toggle" onClick={() => setMessages(allMessages ? [] : OFFLINE_MESSAGES.map(([type]) => type))}>
+            {allMessages ? 'Select none' : 'Select all'}
+          </button>
+        </legend>
+        <div className="offline-messages-grid">
+          {OFFLINE_MESSAGES.map(([type, label]) => (
+            <label key={type} className="offline-message-option">
+              <input type="checkbox" checked={messages.includes(type)} onChange={() => toggleMessage(type)} />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       {error && <p className="offline-order-error" role="alert">{error}</p>}
       <div className="offline-order-actions">
         <button className="button ghost" type="button" onClick={onCancel}>Cancel</button>

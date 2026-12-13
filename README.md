@@ -8,7 +8,7 @@ Customers use SMMCaptain ([smmcaptain.xyz](https://smmcaptain.xyz)) to order Fac
 
 ```powershell
 npm install
-Copy-Item server/.env.example server/.env   # then fill in MONGODB_URI, JWT_SECRET and CREDENTIALS_ENCRYPTION_KEY
+New-Item .env   # in the project root; fill in MONGODB_URI, JWT_SECRET and CREDENTIALS_ENCRYPTION_KEY
 npm run admin:create -- --email you@example.com --password "a long password"
 npm run dev
 ```

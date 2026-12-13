@@ -56,7 +56,7 @@ describe('checkout', () => {
   it('creates one paid order after verification, idempotently', async () => {
     const { intent, verify } = await payForOrder();
     assert.equal(verify.paymentStatus, 'paid');
-    assert.match(verify.orderNumber, /^SC-\d{8}-1041$/);
+    assert.equal(verify.orderNumber, 'SC-1452');
 
     const again = await request(app).post('/api/checkout/verify')
       .send({ invoiceId: 'INV-1', checkoutToken: intent.checkoutToken }).expect(200);

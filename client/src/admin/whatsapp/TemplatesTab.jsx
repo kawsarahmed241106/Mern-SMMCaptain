@@ -81,7 +81,7 @@ function TemplateCard({ template, variables, onSaved }) {
         </div>
         <div className="wa-test">
           <label>Test WhatsApp number<input type="tel" value={testPhone} onChange={e => setTestPhone(e.target.value)} placeholder="01XXXXXXXXX" /></label>
-          <label>Use order (optional)<input value={testOrder} onChange={e => setTestOrder(e.target.value)} placeholder="SC-20261211-1041 or sample data" /></label>
+          <label>Use order (optional)<input value={testOrder} onChange={e => setTestOrder(e.target.value)} placeholder="SC-1452 or sample data" /></label>
           <button className="button ghost" type="button" disabled={busy || !testPhone.trim()} onClick={sendTest}>Send test</button>
         </div>
         <div className="wa-actions">

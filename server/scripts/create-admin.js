@@ -23,7 +23,7 @@ if (password.length < 10) {
   process.exit(1);
 }
 if (!process.env.MONGODB_URI) {
-  console.error('MONGODB_URI is not set. Fill in server/.env first.');
+  console.error('MONGODB_URI is not set. Fill in .env in the project root first.');
   process.exit(1);
 }
 

@@ -1,12 +1,13 @@
 // Central, validated access to environment variables.
-// Values come from the process environment, then server/.env if it exists
-// (variables already set, e.g. in the hosting panel, are never overridden).
+// Values come from the process environment, then the .env file in the project root
+// (next to the root package.json) if it exists. Variables already set, e.g. in the
+// hosting panel, are never overridden.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const envFile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.env');
-if (process.env.NODE_ENV !== 'test' && fs.existsSync(envFile)) process.loadEnvFile(envFile);
+export const ENV_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../.env');
+if (process.env.NODE_ENV !== 'test' && fs.existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
 
 const toInt = (value, fallback) => {
   const parsed = Number.parseInt(value ?? '', 10);
@@ -58,7 +59,7 @@ export function assertRequiredEnv() {
   if (!env.jwtSecret) missing.push('JWT_SECRET');
   if (!env.credentialsKey) missing.push('CREDENTIALS_ENCRYPTION_KEY');
   if (missing.length) {
-    throw new Error(`Missing required environment variables: ${missing.join(', ')}. Copy server/.env.example to server/.env and fill it in.`);
+    throw new Error(`Missing required environment variables: ${missing.join(', ')}. Create .env in the project root (next to package.json) and fill it in.`);
   }
   if (env.jwtSecret.length < 32) {
     throw new Error('JWT_SECRET must be at least 32 characters long.');

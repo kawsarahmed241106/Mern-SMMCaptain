@@ -127,7 +127,7 @@ export const TEMPLATE_KEYS = Object.keys(TEMPLATE_DEFINITIONS);
 
 export const TEMPLATE_VARIABLES = [
   ['customer_name', 'Customer name (or "সম্মানিত গ্রাহক")'],
-  ['order_id', 'Order ID, e.g. SC-20261211-1041'],
+  ['order_id', 'Order ID, e.g. SC-1452'],
   ['order_amount', 'Amount paid'],
   ['order_status', 'Current status (Bangla)'],
   ['order_details', 'Campaign summary (several lines)'],
@@ -262,7 +262,7 @@ export async function saveTemplate(key, { enabled, body }) {
 export function sampleOrder() {
   const now = Date.now();
   return {
-    orderNumber: 'SC-20261211-1041',
+    orderNumber: 'SC-1452',
     createdAt: new Date(now - 2 * 3600000),
     status: 'processing',
     paymentAmount: 2250,

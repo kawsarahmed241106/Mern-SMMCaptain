@@ -1,19 +1,20 @@
 ---
 # cPanel → Git Version Control → "Deploy HEAD Commit" runs these tasks.
 #
-# Layout (both folders are OUTSIDE public_html, so server code and server/.env are never web-visible):
+# Layout (both folders are OUTSIDE public_html, so the code and .env are never web-visible):
 #   /home/smmcapta/repositories/Mern-SMMCaptain   the Git clone cPanel pulls into (never edit or build here,
 #                                                 so it stays clean and cPanel keeps allowing deploys)
 #   /home/smmcapta/smmcaptain                     the live app: "Setup Node.js App" → Application root
 #                                                 "smmcaptain", Node 22, startup file server/src/index.js
 #
-# server/.env lives only in the live app folder; the copy below never touches it, node_modules or tmp/.
+# .env lives only in the live app folder's root (/home/smmcapta/smmcaptain/.env); the copy below never
+# touches it, node_modules or tmp/.
 # If your Node.js app uses another root folder or Node version, change APPROOT and NODEVENV.
 deployment:
   tasks:
     - export APPROOT=/home/smmcapta/smmcaptain
     - export NODEVENV=/home/smmcapta/nodevenv/smmcaptain/22/bin/activate
     - /bin/mkdir -p $APPROOT
-    - /usr/bin/rsync -a --delete --exclude=.git --exclude=node_modules --exclude=client/dist --exclude=server/.env --exclude=tmp --exclude='*.log' ./ $APPROOT/
+    - /usr/bin/rsync -a --delete --exclude=.git --exclude=node_modules --exclude=client/dist --exclude=/.env --exclude=tmp --exclude='*.log' ./ $APPROOT/
     - cd $APPROOT && . $NODEVENV && npm ci --include=dev && npm run build
     - /bin/mkdir -p $APPROOT/tmp && /bin/touch $APPROOT/tmp/restart.txt

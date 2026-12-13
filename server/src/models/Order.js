@@ -34,7 +34,10 @@ const orderSchema = new mongoose.Schema(
     // Optional extra text the admin adds to a Partial or Cancelled notification.
     statusNote: { type: String, default: null },
     // When the current status was entered (part of the notification idempotency key).
-    statusChangedAt: { type: Date, default: null }
+    statusChangedAt: { type: Date, default: null },
+    // WhatsApp message types this order may send, chosen by the admin for offline orders.
+    // Absent (online orders) = every message.
+    whatsappMessages: { type: [String], default: undefined }
   },
   baseSchemaOptions
 );

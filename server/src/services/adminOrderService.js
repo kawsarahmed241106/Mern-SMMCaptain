@@ -7,6 +7,7 @@ import { DAY_MS, parseDhakaLocal } from '../utils/time.js';
 import { nextOrderNumber } from './orderNumberService.js';
 import { afterOrderCreated, afterScheduleChange } from './orderAutomation.js';
 import { toWhatsappNumber } from '../utils/phone.js';
+import { ORDER_MESSAGE_TYPES } from './whatsapp/messageService.js';
 
 const assertObjectId = (id, label = 'Order') => {
   if (!mongoose.isValidObjectId(id)) throw notFound(`${label} not found.`);
@@ -26,7 +27,7 @@ export async function listOrders({ search } = {}) {
       limit = 1;
     } else {
       const phone = normalizeAdminPhone(query);
-      if (!phone) throw badRequest('Enter a valid WhatsApp number or an Order ID such as SC-20261130-1041.');
+      if (!phone) throw badRequest('Enter a valid WhatsApp number or an Order ID such as SC-1452.');
       filter.customerPhoneDigits = digitsOnly(phone);
     }
   }
@@ -146,6 +147,15 @@ export async function createOfflineOrder(input) {
   const facebookVideoLink = cleanString(input.facebookVideoLink, 2001);
   if (!isFacebookVideoLink(facebookVideoLink)) throw badRequest('Enter a valid HTTPS Facebook video or fb.watch link.');
 
+  // Which WhatsApp messages this order sends; missing = all (older admin clients).
+  let whatsappMessages;
+  if (input.whatsappMessages !== undefined) {
+    if (!Array.isArray(input.whatsappMessages) || input.whatsappMessages.some(type => !ORDER_MESSAGE_TYPES.includes(type))) {
+      throw badRequest('Choose WhatsApp messages from the list.');
+    }
+    whatsappMessages = ORDER_MESSAGE_TYPES.filter(type => input.whatsappMessages.includes(type));
+  }
+
   const order = await Order.create({
     orderNumber: await nextOrderNumber(),
     customerPhone: phone,
@@ -165,7 +175,8 @@ export async function createOfflineOrder(input) {
     paymentStatus: 'paid',
     paymentMethod: 'offline',
     paidAt: new Date(),
-    statusChangedAt: new Date()
+    statusChangedAt: new Date(),
+    whatsappMessages
   });
   await afterOrderCreated(order);
   return order;

@@ -330,3 +330,55 @@ describe('custom message lists', () => {
     assert.ok(sent.messages.every(m => m.type === 'custom'));
   });
 });
+
+describe('message choice for offline orders', () => {
+  const create = whatsappMessages => admin('post', '/orders/offline').send({
+    customerName: 'Rahim', customerPhone: '01812345678', durationDays: 3, dailyBudgetUsd: 5,
+    facebookVideoLink: 'https://www.facebook.com/watch/?v=1', whatsappMessages
+  });
+
+  it('sends only the messages the admin picked', async () => {
+    const { body } = await create(['order_processing', 'order_cancelled']).expect(201);
+    const id = body.order.id;
+    assert.deepEqual(body.order.whatsappMessages, ['order_processing', 'order_cancelled']);
+    assert.equal((await messagesFor(id, 'order_confirmation')).length, 0);
+
+    await setStatus(id, { status: 'processing' }).expect(200);
+    assert.equal((await messagesFor(id, 'order_processing')).length, 1);
+    assert.equal((await messagesFor(id, 'expiry_reminder')).length, 0);
+
+    await setStatus(id, { status: 'completed' }).expect(200);
+    assert.equal((await messagesFor(id, 'order_completed')).length, 0);
+  });
+
+  it('sends nothing when no message is picked', async () => {
+    const { body } = await create([]).expect(201);
+    await setStatus(body.order.id, { status: 'processing' }).expect(200);
+    assert.equal((await messagesFor(body.order.id)).length, 0);
+  });
+
+  it('sends every message when no choice is given', async () => {
+    const order = await offlineOrder();
+    await setStatus(order.id, { status: 'processing' }).expect(200);
+    const types = (await messagesFor(order.id)).map(m => m.type).sort();
+    assert.deepEqual(types, ['expiry_reminder', 'order_confirmation', 'order_processing']);
+  });
+
+  it('rejects unknown message types', async () => {
+    await create(['custom']).expect(400);
+  });
+});
+
+describe('order numbers', () => {
+  it('counts up from SC-1452 across days', async () => {
+    const first = await offlineOrder();
+    const second = await offlineOrder();
+    assert.equal(first.orderNumber, 'SC-1452');
+    assert.equal(second.orderNumber, 'SC-1453');
+    const track = await request(app).get('/api/track').query({ q: 'sc-1453' }).expect(200);
+    assert.equal(track.body.orders[0].orderNumber, 'SC-1453');
+    const { ORDER_NUMBER_PATTERN } = await import('../src/services/trackService.js');
+    assert.ok(ORDER_NUMBER_PATTERN.test('SC-20261211-1041')); // older orders still trackable
+    assert.ok(!ORDER_NUMBER_PATTERN.test('SC-0001'));
+  });
+});

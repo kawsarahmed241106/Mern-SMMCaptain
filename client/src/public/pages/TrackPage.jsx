@@ -30,8 +30,8 @@ export default function TrackPage() {
     const searchValue = rawValue.trim();
     const isOrderId = /^SC-/i.test(searchValue);
     const phoneDigits = searchValue.replace(/\D/g, '');
-    if (isOrderId && !/^SC-\d{8}-(?:\d{5}|[1-9]\d{3,})$/.test(searchValue.toUpperCase())) {
-      setResult({ message: 'সঠিক অর্ডার আইডি লিখুন। উদাহরণ: SC-20261024-1041', error: true });
+    if (isOrderId && !/^SC-(?:\d{8}-(?:\d{5}|[1-9]\d{3,})|[1-9]\d{3,})$/.test(searchValue.toUpperCase())) {
+      setResult({ message: 'সঠিক অর্ডার আইডি লিখুন। উদাহরণ: SC-1452', error: true });
       inputRef.current?.focus();
       return;
     }
@@ -84,7 +84,7 @@ export default function TrackPage() {
           <form className="track-form" onSubmit={event => { event.preventDefault(); lookupOrder(value); }}>
             <label htmlFor="orderId">অর্ডার আইডি বা যোগাযোগ নম্বর</label>
             <div className="track-input-row">
-              <input id="orderId" ref={inputRef} name="orderId" type="text" placeholder="SC-20261024-1041 অথবা 017XXXXXXXX"
+              <input id="orderId" ref={inputRef} name="orderId" type="text" placeholder="SC-1452 অথবা 017XXXXXXXX"
                 autoComplete="off" maxLength={32} required value={value} onChange={event => setValue(event.target.value)} />
               <button className="primary" type="submit" disabled={busy}>{busy ? 'খোঁজা হচ্ছে…' : 'অর্ডার স্টেটাস দেখুন'}</button>
             </div>

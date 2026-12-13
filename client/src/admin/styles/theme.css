@@ -287,3 +287,12 @@ a.dash-card:hover{border-color:#33506d;background:var(--ad-card-2)}
 }
 @media (max-width:560px){.dash-stats{grid-template-columns:minmax(0,1fr)}.dash-heading{flex-direction:column;align-items:flex-start}.admin-topbar-status{display:none}}
 @media (prefers-reduced-motion:reduce){.admin-sidebar,.dash-bar-fill,a.dash-card{transition:none}}
+
+/* Offline order: WhatsApp message choice */
+.admin-app .offline-messages{margin:18px 0 0;padding:14px 14px 12px;border:1px solid var(--ad-line-soft);border-radius:12px}
+.admin-app .offline-messages legend{display:flex;align-items:center;gap:10px;padding:0 6px;color:var(--ad-text-2);font-size:12px;font-weight:750}
+.admin-app .offline-messages-toggle{padding:2px 8px;border:1px solid var(--ad-line-soft);border-radius:99px;background:transparent;color:var(--ad-accent-2);font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+.admin-app .offline-messages-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+.admin-app .offline-order-dialog label.offline-message-option{display:flex;align-items:center;gap:9px;margin:0;padding:7px 4px;color:var(--ad-text);font-size:13px;font-weight:550;cursor:pointer}
+.admin-app .offline-order-dialog .offline-message-option input{display:inline-block;width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:var(--ad-accent);flex:none}
+@media(max-width:600px){.admin-app .offline-messages-grid{grid-template-columns:1fr}}

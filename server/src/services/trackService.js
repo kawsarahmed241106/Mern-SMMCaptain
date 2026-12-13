@@ -1,7 +1,8 @@
 import { Order } from '../models/index.js';
 import { normalizeSearchPhone } from '../utils/phone.js';
 
-export const ORDER_NUMBER_PATTERN = /^SC-\d{8}-(?:\d{5}|[1-9]\d{3,})$/;
+// SC-1452 (current) or SC-20261211-1041 (orders made before the switch).
+export const ORDER_NUMBER_PATTERN = /^SC-(?:\d{8}-(?:\d{5}|[1-9]\d{3,})|[1-9]\d{3,})$/;
 
 // Only status and timing are public: never the phone number or campaign details.
 const PUBLIC_FIELDS = 'orderNumber createdAt status processingStartedAt completionAt completedAt cancellationReason';

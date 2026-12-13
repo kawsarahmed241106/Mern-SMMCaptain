@@ -1,23 +1,20 @@
 import { OrderCounter } from '../models/index.js';
-import { dhakaDateKey } from '../utils/time.js';
 
-const FIRST_DAILY_NUMBER = 1041;
+const COUNTER_ID = 'order';
+export const FIRST_ORDER_NUMBER = 1452;
 
-/**
- * Atomically reserves the next order number for today (Dhaka time): SC-YYYYMMDD-1041, -1042, …
- */
-export async function nextOrderNumber(now = new Date()) {
-  const dateKey = dhakaDateKey(now);
+/** Atomically reserves the next order number: SC-1452, SC-1453, … (one sequence for all orders). */
+export async function nextOrderNumber() {
   const counter = await OrderCounter.collection.findOneAndUpdate(
-    { _id: dateKey },
+    { _id: COUNTER_ID },
     [{
       $set: {
         lastNumber: {
-          $max: [{ $add: [{ $ifNull: ['$lastNumber', FIRST_DAILY_NUMBER - 1] }, 1] }, FIRST_DAILY_NUMBER]
+          $max: [{ $add: [{ $ifNull: ['$lastNumber', FIRST_ORDER_NUMBER - 1] }, 1] }, FIRST_ORDER_NUMBER]
         }
       }
     }],
     { upsert: true, returnDocument: 'after' }
   );
-  return `SC-${dateKey}-${counter.lastNumber}`;
+  return `SC-${counter.lastNumber}`;
 }
