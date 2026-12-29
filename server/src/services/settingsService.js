@@ -119,12 +119,16 @@ export async function saveSettings(input) {
   return mergeAndSave(validateSettingsInput(input));
 }
 
-/** Saves the invoice tool's defaults (rate and mobile banking number) without touching other settings. */
+/** Saves the invoice tool's defaults without touching other settings. Service invoices send no dollar rate, so it stays as it is. */
 export async function saveInvoiceDefaults({ dollarRate, invoiceMobileBankingNumber }) {
-  const rate = Number(dollarRate);
-  if (!Number.isFinite(rate) || rate < 1 || rate > 100000) throw badRequest('Enter a dollar rate between 1 and 100000.');
+  const changes = {};
+  if (dollarRate !== undefined) {
+    const rate = Number(dollarRate);
+    if (!Number.isFinite(rate) || rate < 1 || rate > 100000) throw badRequest('Enter a dollar rate between 1 and 100000.');
+    changes.dollarRate = Math.round(rate * 100) / 100;
+  }
   const number = cleanString(invoiceMobileBankingNumber, 24);
   const digits = digitsOnly(number);
   if (digits.length < 8 || digits.length > 15) throw badRequest('Enter a mobile banking number with 8 to 15 digits.');
-  return mergeAndSave({ dollarRate: Math.round(rate * 100) / 100, invoiceMobileBankingNumber: number });
+  return mergeAndSave({ ...changes, invoiceMobileBankingNumber: number });
 }

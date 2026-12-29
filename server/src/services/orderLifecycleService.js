@@ -1,6 +1,6 @@
 import { Order, ORDER_STATUSES } from '../models/index.js';
 import { badRequest, conflict, notFound } from '../utils/httpError.js';
-import { cleanString, isMoneyString, isWholeDays } from '../utils/validate.js';
+import { cleanString, isMoneyString, isWholeDays, parseProfitPerUsd } from '../utils/validate.js';
 import { campaignEnd } from '../utils/campaign.js';
 import { DAY_MS } from '../utils/time.js';
 import { afterOrderRenewed, afterStatusChange } from './orderAutomation.js';
@@ -17,8 +17,8 @@ export function timerFieldsFor(order, nextStatus, now = new Date()) {
     const days = campaignDays(order.details);
     if (!days) throw badRequest('Cannot start processing: order duration must be between 1 and 365 days.');
     // The whole campaign starts now, so its renewals simply follow the original period again.
-    const renewals = (order.renewals ?? []).map(({ days: extraDays, dailyBudgetUsd, renewedAt, renewedBy }) => (
-      { days: extraDays, dailyBudgetUsd, renewedAt, renewedBy, previousEndedAt: null, restartedAt: null }));
+    const renewals = (order.renewals ?? []).map(({ days: extraDays, dailyBudgetUsd, renewedAt, renewedBy, profitPerUsd }) => (
+      { days: extraDays, dailyBudgetUsd, renewedAt, renewedBy, profitPerUsd, previousEndedAt: null, restartedAt: null }));
     const started = { details: order.details, renewals, processingStartedAt: now, status: 'processing' };
     return {
       processingStartedAt: now,
@@ -37,7 +37,7 @@ export function timerFieldsFor(order, nextStatus, now = new Date()) {
  * the status meanwhile, then runs the WhatsApp automation for the new status.
  * Partial needs `partialReason`, Cancelled needs `cancellationReason`; `statusNote` is optional extra text.
  */
-export async function changeOrderStatus(orderId, nextStatus, { cancellationReason, partialReason, statusNote } = {}) {
+export async function changeOrderStatus(orderId, nextStatus, { cancellationReason, partialReason, statusNote, profitPerUsd } = {}) {
   if (!ORDER_STATUSES.includes(nextStatus)) throw badRequest('Choose a valid order status.');
   const order = await Order.findOne({ _id: orderId, paymentStatus: 'paid' });
   if (!order) throw notFound('Order not found.');
@@ -46,6 +46,8 @@ export async function changeOrderStatus(orderId, nextStatus, { cancellationReaso
   const update = timerFieldsFor(order, nextStatus, now);
   update.status = nextStatus;
   if (nextStatus !== order.status) update.statusChangedAt = now;
+  const profit = parseProfitPerUsd(profitPerUsd);
+  if (profit !== undefined) update.profitPerUsd = profit;
 
   if (nextStatus === 'cancelled') {
     const reason = cancellationReason === undefined ? order.cancellationReason : cleanString(cancellationReason, 1000);
@@ -82,7 +84,7 @@ const MAX_RENEWALS = 100;
  * to Processing and the new days start now. `renewalCount` is how many renewals the admin saw, so a
  * repeated or outdated request cannot renew twice. `notify: false` skips the WhatsApp message.
  */
-export async function renewOrder(orderId, { days, dailyBudgetUsd, renewalCount, notify = true } = {}, admin) {
+export async function renewOrder(orderId, { days, dailyBudgetUsd, profitPerUsd, renewalCount, notify = true } = {}, admin) {
   const order = await Order.findOne({ _id: orderId, paymentStatus: 'paid' });
   if (!order) throw notFound('Order not found.');
   if (!['processing', 'completed'].includes(order.status)) throw badRequest('Only Processing or Completed orders can be renewed.');
@@ -104,7 +106,7 @@ export async function renewOrder(orderId, { days, dailyBudgetUsd, renewalCount, 
   }
 
   const now = new Date();
-  const renewal = { days: Number(days), dailyBudgetUsd: rate, renewedAt: now, renewedBy: admin?.email ?? null, previousEndedAt: null, restartedAt: null };
+  const renewal = { days: Number(days), dailyBudgetUsd: rate, renewedAt: now, profitPerUsd: parseProfitPerUsd(profitPerUsd) ?? null, renewedBy: admin?.email ?? null, previousEndedAt: null, restartedAt: null };
   const update = {};
   if (order.status === 'completed') {
     renewal.restartedAt = now;

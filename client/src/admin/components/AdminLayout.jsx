@@ -14,7 +14,8 @@ const NAV = [
     heading: 'Orders',
     items: [
       { to: '/orders', label: 'Campaign orders', icon: 'orders', match: (path, q) => path === '/orders' && q.get('view') !== 'invoice' },
-      { to: '/orders?view=invoice', label: 'Invoice maker', icon: 'invoice', match: (path, q) => path === '/orders' && q.get('view') === 'invoice' }
+      { to: '/orders?view=invoice', label: 'Invoice maker', icon: 'invoice', match: (path, q) => path === '/orders' && q.get('view') === 'invoice' },
+      { to: '/reports', label: 'Reports', icon: 'report', match: (path) => path === '/reports' }
     ]
   },
   {
@@ -42,6 +43,7 @@ const NAV = [
 
 const TITLES = [
   [/^\/orders/, q => (q.get('view') === 'invoice' ? ['invoice', 'Invoice maker'] : ['orders', 'Campaign orders'])],
+  [/^\/reports/, () => ['report', 'Reports']],
   [/^\/payment/, () => ['wallet', 'Payments']],
   [/^\/whatsapp/, () => ['chat', 'WhatsApp']],
   [/^\/settings/, () => ['settings', 'Site settings']],

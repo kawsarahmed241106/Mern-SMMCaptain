@@ -1,3 +1,5 @@
+import { badRequest } from './httpError.js';
+
 // Bangladesh time (Asia/Dhaka) is UTC+06:00 with no daylight saving.
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const HOUR_MS = 60 * 60 * 1000;
@@ -31,3 +33,18 @@ export const formatDhakaDate = value => (value ? dhakaDateFormat.format(new Date
 export const formatDhakaTime = value => (value ? dhakaTimeFormat.format(new Date(value)) : '');
 /** "14 December 2026, 10:00 AM" in Dhaka. */
 export const formatDhakaDateTime = value => (value ? `${formatDhakaDate(value)}, ${formatDhakaTime(value)}` : '');
+
+// Dhaka calendar days as whole numbers, so ranges of days are plain arithmetic.
+const DHAKA_OFFSET_MS = 6 * HOUR_MS;
+export const dayOf = time => Math.floor((new Date(time).getTime() + DHAKA_OFFSET_MS) / DAY_MS);
+/** The instant a day starts in Dhaka. */
+export const dayStart = day => new Date(day * DAY_MS - DHAKA_OFFSET_MS);
+/** "YYYY-MM-DD" */
+export const dayKey = day => new Date(day * DAY_MS).toISOString().slice(0, 10);
+
+export function parseDay(value) {
+  const date = parseDhakaLocal(`${value}T00:00`);
+  // The key check refuses dates that roll over, such as 2026-02-31.
+  if (!date || dayKey(dayOf(date)) !== value) throw badRequest('Enter dates as YYYY-MM-DD.');
+  return dayOf(date);
+}

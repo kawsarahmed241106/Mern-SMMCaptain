@@ -39,12 +39,18 @@ const orderSchema = new mongoose.Schema(
     // WhatsApp message types this order may send, chosen by the admin for offline orders.
     // Absent (online orders) = every message.
     whatsappMessages: { type: [String], default: undefined },
+    // The ad campaign's ID in Meta Ads Manager, typed by the admin. Admin-only, optional.
+    campaignId: { type: String, default: null },
+    // Profit in BDT for each ad dollar, entered by the admin. Admin-only: never sent to customers.
+    profitPerUsd: { type: Number, default: null },
     // Ads Renew: extra days after the original period (details.days × details.dailyBudgetUsd).
     renewals: [{
       _id: false,
       days: { type: Number, required: true },
       dailyBudgetUsd: { type: Number, required: true },
       renewedAt: { type: Date, required: true },
+      // null = same as the order's profitPerUsd
+      profitPerUsd: { type: Number, default: null },
       renewedBy: { type: String, default: null },
       // Only when a completed order was renewed: its campaign had ended and started again.
       previousEndedAt: { type: Date, default: null },

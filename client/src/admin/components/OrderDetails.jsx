@@ -5,6 +5,16 @@ const displayValue = value => {
   return String(value);
 };
 
+/** The link when it is a normal web address, otherwise null (customers type these links). */
+function webLink(value) {
+  try {
+    const url = new URL(String(value).trim());
+    return ['https:', 'http:'].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 const usd = value => `$${Number(value).toLocaleString('en-US')}`;
 
 const OFFLINE_SECTIONS = [
@@ -69,7 +79,7 @@ function DetailSection({ title, details, fields, renewed }) {
       const raw = details[key];
       if ((raw === null || raw === undefined || raw === '') && key !== 'ageMin') return null;
       const value = formatter ? formatter(raw, details) : displayValue(raw);
-      return value ? { label: renewed && ORIGINAL_ONLY.includes(key) ? `${label} (before renewal)` : label, value } : null;
+      return value ? { href: key === 'postLink' ? webLink(raw) : null, label: renewed && ORIGINAL_ONLY.includes(key) ? `${label} (before renewal)` : label, value } : null;
     })
     .filter(Boolean);
   if (!rows.length) return null;
@@ -77,8 +87,8 @@ function DetailSection({ title, details, fields, renewed }) {
     <section className="order-detail-section">
       <h3>{title}</h3>
       <dl className="order-detail-grid">
-        {rows.map(({ label, value }) => (
-          <div key={label} style={{ display: 'contents' }}><dt>{label}</dt><dd>{value}</dd></div>
+        {rows.map(({ label, value, href }) => (
+          <div key={label} style={{ display: 'contents' }}><dt>{label}</dt><dd>{value}{href && <a className="order-open-link" href={href} target="_blank" rel="noopener noreferrer">Open video ↗</a>}</dd></div>
         ))}
       </dl>
     </section>

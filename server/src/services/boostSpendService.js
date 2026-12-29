@@ -1,25 +1,12 @@
 import { Order } from '../models/index.js';
 import { badRequest } from '../utils/httpError.js';
-import { DAY_MS, HOUR_MS, parseDhakaLocal } from '../utils/time.js';
+import { DAY_MS, dayKey, dayOf, dayStart, parseDay } from '../utils/time.js';
 import { campaignPeriods } from '../utils/campaign.js';
 import { round2 } from '../utils/validate.js';
 
-const DHAKA_OFFSET_MS = 6 * HOUR_MS;
 const MAX_CAMPAIGN_DAYS = 365;
 const MAX_RANGE_DAYS = 92;
 const DEFAULT_RANGE_DAYS = 7;
-
-// Dhaka calendar days are handled as whole numbers, so ranges are plain arithmetic.
-const dayOf = time => Math.floor((new Date(time).getTime() + DHAKA_OFFSET_MS) / DAY_MS);
-const dayStart = day => new Date(day * DAY_MS - DHAKA_OFFSET_MS);
-const dayKey = day => new Date(day * DAY_MS).toISOString().slice(0, 10);
-
-function parseDay(value) {
-  const date = parseDhakaLocal(`${value}T00:00`);
-  // The key check refuses dates that roll over, such as 2026-02-31.
-  if (!date || dayKey(dayOf(date)) !== value) throw badRequest('Enter dates as YYYY-MM-DD.');
-  return dayOf(date);
-}
 
 /**
  * The Dhaka days on which an order spends: one daily budget per campaign day of each period, starting

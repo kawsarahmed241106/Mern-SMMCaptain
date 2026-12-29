@@ -11,6 +11,7 @@ import DashboardPage from './pages/DashboardPage.jsx';
 import { AdminLayout } from './components/AdminLayout.jsx';
 import WhatsAppPage from './pages/WhatsAppPage.jsx';
 import PaymentPage from './pages/PaymentPage.jsx';
+import ReportsPage from './pages/ReportsPage.jsx';
 import './styles/admin.css';
 import './styles/orders.css';
 import './styles/whatsapp.css';
@@ -33,6 +34,7 @@ function AdminApp() {
         <Route element={<AdminLayout logoUrl={logoUrl} />}>
           <Route index element={<DashboardPage />} />
           <Route path="orders" element={<OrdersPage />} />
+          <Route path="reports" element={<ReportsPage />} />
           <Route path="payment" element={<PaymentPage />} />
           <Route path="whatsapp" element={<WhatsAppPage />} />
           <Route path="settings" element={<SettingsPage />} />

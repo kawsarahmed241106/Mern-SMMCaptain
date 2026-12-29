@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import {
+  formatBdt,
   formatDate,
   formatUsd,
   getRemainingBalance,
@@ -84,10 +85,15 @@ export function OrderCard({ order, now, onOrderChange, onEdit, onDelete, onRenew
   const [selectValue, setSelectValue] = useState(status);
   const [reasons, setReasons] = useState({ partial: order.partialReason || '', cancelled: order.cancellationReason || '' });
   const [note, setNote] = useState(order.statusNote || '');
+  const [profit, setProfit] = useState('');
   const [saveMessage, setSaveMessage] = useState({ text: '', error: false });
   const [busy, setBusy] = useState(false);
   const isOffline = order.details?.source === 'admin_offline' || order.paymentMethod === 'offline';
   const reasonForm = REASON_FORMS[selectValue];
+  // Starting an order for the first time asks for its profit rate if it has none (every online order).
+  // Orders that ran before profit was tracked are never asked.
+  const needsProfit = order.profitPerUsd == null && !order.processingStartedAt;
+  const askProfit = selectValue === 'processing' && status !== 'processing' && needsProfit;
   const canRenew = ['processing', 'completed'].includes(status) && order.campaign;
 
   async function saveStatus(nextStatus, extra = {}) {
@@ -116,6 +122,10 @@ export function OrderCard({ order, now, onOrderChange, onEdit, onDelete, onRenew
       return;
     }
     if (next === status) return;
+    if (next === 'processing' && needsProfit) {
+      setSaveMessage({ text: 'Enter the profit per dollar, then start processing.', error: false });
+      return;
+    }
     const warning = next === 'pending' && status === 'processing'
       ? 'Move this order back to Pending? Its timer and expiry reminder will be cleared.'
       : null;
@@ -124,6 +134,11 @@ export function OrderCard({ order, now, onOrderChange, onEdit, onDelete, onRenew
       return;
     }
     saveStatus(next);
+  }
+
+  function startProcessing(event) {
+    event.preventDefault();
+    saveStatus('processing', { profitPerUsd: profit });
   }
 
   function saveWithReason() {
@@ -161,6 +176,18 @@ export function OrderCard({ order, now, onOrderChange, onEdit, onDelete, onRenew
         <select aria-label={`Change status for ${order.orderNumber}`} value={selectValue} disabled={busy} onChange={handleSelect}>
           {ORDER_STATUSES.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
+        {askProfit && (
+          <form className="status-reason-fields" onSubmit={startProcessing}>
+            <label>Profit per dollar (৳) *
+              <input type="number" min="0" max="1000" step="0.01" required autoFocus placeholder="e.g. 10" value={profit} onChange={e => setProfit(e.target.value)} />
+            </label>
+            {profit !== '' && order.campaign && <p>Total profit: <strong>{formatBdt(order.campaign.totalUsd * Number(profit))}</strong> on {formatUsd(order.campaign.totalUsd)}</p>}
+            <div>
+              <button className="button primary" type="submit" disabled={busy}>Start processing & send WhatsApp</button>
+              <button className="button ghost" type="button" disabled={busy} onClick={() => { setSelectValue(status); setSaveMessage({ text: '', error: false }); }}>Cancel</button>
+            </div>
+          </form>
+        )}
         {reasonForm && (
           <div className="status-reason-fields">
             <label>{reasonForm.reasonLabel}
@@ -181,6 +208,8 @@ export function OrderCard({ order, now, onOrderChange, onEdit, onDelete, onRenew
       <div className="order-contact">
         <p>{`Contact WhatsApp: ${order.customerPhone}`}</p>
         {order.adWhatsapp && <p>{`Message recipient WhatsApp: ${order.adWhatsapp}`}</p>}
+        {order.campaignId && <p style={{ overflowWrap: 'anywhere' }}>{`Campaign ID: ${order.campaignId}`}</p>}
+        {order.profitPerUsd != null && <p>{`Profit per dollar: ${formatBdt(order.profitPerUsd)}`}</p>}
         <Link className="order-wa-link" to={`/whatsapp?tab=logs&order=${encodeURIComponent(order.orderNumber)}`}>WhatsApp messages for this order →</Link>
       </div>
 

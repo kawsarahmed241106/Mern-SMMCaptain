@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 import { Order, WhatsAppMessage } from '../models/index.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/httpError.js';
 import { digitsOnly, normalizeAdminPhone } from '../utils/phone.js';
-import { cleanString, isFacebookVideoLink, isMoneyString, isWholeDays, round2 } from '../utils/validate.js';
+import { cleanString, isFacebookVideoLink, isMoneyString, isWholeDays, parseProfitPerUsd, round2 } from '../utils/validate.js';
 import { campaignEnd, campaignSummary, remainingBudget } from '../utils/campaign.js';
 import { parseDhakaLocal } from '../utils/time.js';
 import { nextOrderNumber } from './orderNumberService.js';
@@ -14,10 +14,20 @@ const assertObjectId = (id, label = 'Order') => {
   if (!mongoose.isValidObjectId(id)) throw notFound(`${label} not found.`);
 };
 
-/** All paid orders, newest first, or the paid orders matching an order number, id or WhatsApp number. */
-export async function listOrders({ search } = {}) {
+/** Optional Campaign ID: undefined = not sent, null = empty. */
+function parseCampaignId(value) {
+  if (value === undefined) return undefined;
+  const id = String(value ?? '').trim();
+  if (id.length > 100) throw badRequest('Campaign ID must be 100 characters or fewer.');
+  return id || null;
+}
+
+/** All paid orders, newest first, or the ones matching an order number, id or WhatsApp number, or all or part of a Campaign ID. */
+export async function listOrders({ search, campaignId } = {}) {
   const query = String(search ?? '').trim();
   const filter = { paymentStatus: 'paid' };
+  const campaign = parseCampaignId(campaignId);
+  if (campaign) filter.campaignId = { $regex: campaign.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' };
   let limit = 0; // MongoDB treats 0 as no limit
   if (query) {
     if (/^SC-/i.test(query)) {
@@ -93,6 +103,10 @@ export async function updateOrder(orderId, input) {
     details.totalBudgetUsd = round2(Number(details.days) * Number(details.dailyBudgetUsd));
   }
   update.details = details;
+  const profit = parseProfitPerUsd(input.profitPerUsd);
+  if (profit !== undefined) update.profitPerUsd = profit;
+  const campaignId = parseCampaignId(input.campaignId);
+  if (campaignId !== undefined) update.campaignId = campaignId;
 
   if (input.processingStartedAtLocal) {
     if (order.status !== 'processing') throw badRequest('The start time can only be changed while the order is Processing.');
@@ -171,7 +185,9 @@ export async function createOfflineOrder(input) {
     paymentMethod: 'offline',
     paidAt: new Date(),
     statusChangedAt: new Date(),
-    whatsappMessages
+    whatsappMessages,
+    campaignId: parseCampaignId(input.campaignId) ?? null,
+    profitPerUsd: parseProfitPerUsd(input.profitPerUsd) ?? null
   });
   await afterOrderCreated(order);
   return order;

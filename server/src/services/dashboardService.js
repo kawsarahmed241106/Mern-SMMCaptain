@@ -1,6 +1,7 @@
 import { Order, WhatsAppMessage } from '../models/index.js';
 import { ORDER_STATUSES } from '../models/Order.js';
 import { budgetSummary } from './adminOrderService.js';
+import { newOrderTotals } from './salesService.js';
 import { getActiveProvider } from './whatsapp/configService.js';
 import { campaignSummary } from '../utils/campaign.js';
 import { round2 } from '../utils/validate.js';
@@ -22,7 +23,7 @@ export async function dashboardSummary(now = Date.now()) {
   const online = { ...paid, paymentMethod: { $ne: 'offline' } };
   const weekAgo = new Date(now - 7 * 24 * 60 * 60 * 1000);
 
-  const [statusRows, ordersToday, ordersThisMonth, revenueRows, recent, budget, waRows, failedWeek, sentToday, provider] = await Promise.all([
+  const [statusRows, ordersToday, ordersThisMonth, revenueRows, recent, budget, waRows, failedWeek, sentToday, provider, newOrders] = await Promise.all([
     Order.aggregate([{ $match: paid }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
     Order.countDocuments({ ...paid, createdAt: { $gte: today } }),
     Order.countDocuments({ ...paid, createdAt: { $gte: month } }),
@@ -46,7 +47,8 @@ export async function dashboardSummary(now = Date.now()) {
     ]),
     WhatsAppMessage.countDocuments({ status: 'failed', createdAt: { $gte: weekAgo } }),
     WhatsAppMessage.countDocuments({ status: { $in: ['sent', 'delivered'] }, sentAt: { $gte: today } }),
-    getActiveProvider()
+    getActiveProvider(),
+    newOrderTotals(now)
   ]);
 
   const byStatus = Object.fromEntries(ORDER_STATUSES.map(status => [status, 0]));
@@ -65,6 +67,7 @@ export async function dashboardSummary(now = Date.now()) {
       thisMonthBdt: round2(revenueRows[0]?.month ?? 0)
     },
     budget,
+    newOrders,
     recentOrders: recent.map(order => ({
       id: String(order._id),
       orderNumber: order.orderNumber,

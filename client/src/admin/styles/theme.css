@@ -351,3 +351,57 @@ a.dash-card:hover{border-color:#33506d;background:var(--ad-card-2)}
 .admin-app .edit-order-dialog .renew-modes label,.admin-app .edit-order-dialog .renew-notify{display:flex;align-items:center;gap:9px;margin:0;padding:7px 0;color:var(--ad-text);font-size:13px;font-weight:550;cursor:pointer}
 .admin-app .edit-order-dialog .renew-modes input,.admin-app .edit-order-dialog .renew-notify input{display:inline-block;flex:none;width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:var(--ad-accent)}
 @media(max-width:600px){.admin-app .order-head{grid-template-columns:minmax(0,1fr)}.admin-app .order-head-actions{flex-flow:row wrap;align-items:center;justify-content:flex-start}}
+
+/* Dashboard: new order totals */
+.dash-new-orders{grid-template-columns:repeat(6,minmax(0,1fr))}
+.dash-new-orders>*{grid-column:span 2}
+.dash-new-orders>:nth-child(n+4){grid-column:span 3}
+.dash-date{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.dash-date input{margin:-6px 0;padding:5px 8px;border:1px solid var(--ad-line);border-radius:8px;font:inherit;font-size:12px}
+@media(max-width:700px){.dash-new-orders{grid-template-columns:minmax(0,1fr)}.dash-new-orders>:nth-child(n){grid-column:auto}}
+
+/* Starting an order: profit per dollar */
+.admin-app .status-reason-fields input{display:block;width:100%;max-width:240px;min-height:43px;margin-top:6px;padding:10px 12px;border:1px solid var(--ad-line);border-radius:9px;font:inherit;font-size:13px}
+.admin-app .status-reason-fields p{margin:0;font-size:12px;color:var(--ad-text-2)}
+.admin-app form.status-reason-fields>div{display:flex;flex-wrap:wrap;gap:8px}
+
+/* Reports */
+.report .page-heading{flex-wrap:wrap}
+.report-controls{display:flex;gap:8px}
+.report-controls button{min-height:0;padding:7px 12px}
+.report-controls button:disabled{opacity:.4;cursor:default}
+.report-controls select{padding:7px 10px;border:1px solid var(--ad-line);border-radius:9px;font:inherit;font-size:12px}
+.report-scroll{overflow-x:auto;border:1px solid var(--ad-line);border-radius:var(--ad-radius);background:var(--ad-card)}
+.report-table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.report-table caption{padding:16px 16px 12px;text-align:left;font-size:14px;font-weight:600;color:var(--ad-text)}
+.report-table th,.report-table td{padding:7px 10px;border-top:1px solid var(--ad-line-soft);text-align:right;white-space:nowrap;color:var(--ad-text)}
+.report-table th{font-weight:600;color:var(--ad-text-2)}
+.report-table th:first-child{position:sticky;left:0;background:var(--ad-card);text-align:left;padding-left:16px}
+.report-table td:last-child,.report-table thead th:last-child{padding-right:16px}
+.report-table tr.is-zero td{color:#5b6878}
+.report-table tbody tr:hover>*{background:var(--ad-card-2)}
+.report-table tfoot>tr>*{border-top:1px solid var(--ad-line);padding-top:11px;padding-bottom:11px;font-weight:700;color:#fff}
+
+/* Invoice maker: one block per order */
+.admin-app .invoice-order{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;min-width:0;margin:0 0 14px;padding:14px 16px 16px;border:1px solid var(--ad-line);border-radius:12px}
+.admin-app .invoice-order legend{padding:0 6px;font-size:13px;font-weight:600;color:var(--ad-text)}
+.admin-app .invoice-order .field{margin:0}
+.admin-app .invoice-order .field:first-of-type,.admin-app .invoice-order-total{grid-column:1/-1}
+.admin-app .invoice-order-total{margin:0;font-size:12px;color:var(--ad-text-2)}
+.admin-app .invoice-order-total strong{color:var(--ad-text)}
+.admin-app .invoice-order-remove{grid-column:1/-1;justify-self:end;min-height:0;margin-bottom:-8px;padding:5px 10px;font-size:11px}
+.admin-app .invoice-add{margin-bottom:20px}
+.admin-app .invoice-add span{margin-right:4px;font-size:18px;line-height:1}
+@media(max-width:600px){.admin-app .invoice-order{grid-template-columns:minmax(0,1fr)}}
+.admin-app .invoice-description{grid-column:1/-1}
+.admin-app .invoice-description textarea{resize:vertical}
+.admin-app .invoice-panel .panel-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px}
+
+/* Order details: open the video in a new tab */
+.admin-app .order-open-link{display:inline-block;margin-left:10px;padding:4px 10px;border:1px solid var(--ad-line);border-radius:8px;background:var(--ad-accent-soft);color:var(--ad-accent-2);font-size:12px;font-weight:600;text-decoration:none;white-space:nowrap}
+.admin-app .order-open-link:hover{border-color:var(--ad-accent)}
+
+/* Orders: two search rows with their boxes lined up */
+.admin-app .order-search label{min-width:104px}
+.admin-app .order-search+.order-search{margin-top:-8px}
+@media(max-width:600px){.admin-app .order-search+.order-search{margin-top:0}}

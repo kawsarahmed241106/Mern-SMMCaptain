@@ -2,6 +2,8 @@
 const PATHS = {
   dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
   orders: <><path d="M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z" /><path d="M14 2v6h6M8 13h8M8 17h5" /></>,
+  report: <><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M8 17v-4M12 17V7M16 17v-7" /></>,
+  dollar: <><circle cx="12" cy="12" r="9" /><path d="M15 9a3 2 0 0 0-3-1.5c-1.7 0-3 .8-3 2.2 0 3 6 1.6 6 4.6 0 1.4-1.3 2.2-3 2.2A3 2 0 0 1 9 15M12 6v12" /></>,
   invoice: <><path d="M5 2h14v20l-3-2-2 2-2-2-2 2-2-2-3 2Z" /><path d="M9 7h6M9 11h6M9 15h3" /></>,
   plus: <><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>,
   plug: <><path d="M9 2v6M15 2v6M6 8h12v4a6 6 0 0 1-12 0Z" /><path d="M12 18v4" /></>,

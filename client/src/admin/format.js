@@ -6,6 +6,9 @@ export const formatDate = value => `${dhakaDateTime.format(new Date(value))} (Ba
 export const formatUsd = value =>
   `$${Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
+export const formatBdt = value =>
+  `৳${Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
 export const formatInvoiceNumber = value =>
   new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(Number(value) || 0);
 

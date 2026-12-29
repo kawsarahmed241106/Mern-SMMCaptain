@@ -14,6 +14,13 @@ const countByStatus = orders => {
 };
 const firstNonEmpty = counts => ORDER_STATUSES.find(item => counts[item.value] > 0)?.value || ORDER_STATUSES[0].value;
 
+/** The two search boxes: `param` is the name the server expects. */
+const SEARCHES = [
+  { param: 'search', id: 'orderSearchInput', label: 'Find an order', hint: 'WhatsApp number or Order ID' },
+  { param: 'campaignId', id: 'campaignSearchInput', label: 'Find a campaign', hint: 'Campaign ID' }
+];
+const NO_SEARCH = { search: '', campaignId: '' };
+
 export default function OrdersPage() {
   const { request } = useAuth();
   const [params, setParams] = useSearchParams();
@@ -25,7 +32,7 @@ export default function OrdersPage() {
   const [activeStatus, setActiveStatus] = useState('pending');
   const [budget, setBudget] = useState(null);
   const [now, setNow] = useState(Date.now());
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(NO_SEARCH);
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
@@ -42,12 +49,12 @@ export default function OrdersPage() {
     }
   }, [request]);
 
-  const fetchOrders = useCallback(async (query = '') => {
+  const fetchOrders = useCallback(async (query = '', param = 'search') => {
     setLoading(true);
     setFooter('');
     setNotice({ text: query ? 'Searching orders…' : 'Loading orders…', error: false });
     try {
-      const { orders: list } = await request(`/admin/orders${query ? `?search=${encodeURIComponent(query)}` : ''}`);
+      const { orders: list } = await request(`/admin/orders${query ? `?${param}=${encodeURIComponent(query)}` : ''}`);
       setOrders(list);
       setActiveStatus(firstNonEmpty(countByStatus(list)));
       if (query) {
@@ -121,7 +128,7 @@ export default function OrdersPage() {
 
   async function handleOfflineCreated(order) {
     setOfflineOpen(false);
-    setSearch('');
+    setSearch(NO_SEARCH);
     const list = await fetchOrders();
     if (list) {
       setActiveStatus('pending');
@@ -129,13 +136,20 @@ export default function OrdersPage() {
     }
   }
 
-  function handleSearch(event) {
+  function handleSearch(event, { param, hint }) {
     event.preventDefault();
-    if (!search.trim()) {
-      setNotice({ text: 'Enter a WhatsApp number or Order ID to search.', error: true });
+    const query = search[param].trim();
+    if (!query) {
+      setNotice({ text: `Enter a ${hint} to search.`, error: true });
       return;
     }
-    fetchOrders(search.trim());
+    setSearch({ ...NO_SEARCH, [param]: query }); // one search at a time
+    fetchOrders(query, param);
+  }
+
+  function showAll() {
+    setSearch(NO_SEARCH);
+    fetchOrders();
   }
 
   function handleTabKey(event, value) {
@@ -161,7 +175,7 @@ export default function OrdersPage() {
             <div><h1>Campaign orders</h1></div>
             <div className="orders-heading-actions">
               <button className="button primary" type="button" onClick={() => setOfflineOpen(true)}>Add offline order</button>
-              <button className="button ghost" type="button" disabled={loading} onClick={() => { setSearch(''); fetchOrders(); }}>Refresh</button>
+              <button className="button ghost" type="button" disabled={loading} onClick={showAll}>Refresh</button>
             </div>
           </div>
 
@@ -175,13 +189,15 @@ export default function OrdersPage() {
             </section>
           )}
 
-          <form className="order-search" role="search" onSubmit={handleSearch}>
-            <label htmlFor="orderSearchInput">Find an order</label>
-            <input id="orderSearchInput" type="search" autoComplete="off" placeholder="WhatsApp number or Order ID" aria-label="Search by WhatsApp number or Order ID"
-              value={search} onChange={e => setSearch(e.target.value)} />
-            <button className="button primary" type="submit" disabled={loading}>Search</button>
-            <button className="button ghost" type="button" onClick={() => { setSearch(''); fetchOrders(); }}>Clear</button>
-          </form>
+          {SEARCHES.map(item => (
+            <form key={item.param} className="order-search" role="search" aria-label={item.label} onSubmit={event => handleSearch(event, item)}>
+              <label htmlFor={item.id}>{item.label}</label>
+              <input id={item.id} type="search" autoComplete="off" maxLength={100} placeholder={item.hint} aria-label={`Search by ${item.hint}`}
+                value={search[item.param]} onChange={e => setSearch(current => ({ ...current, [item.param]: e.target.value }))} />
+              <button className="button primary" type="submit" disabled={loading}>Search</button>
+              <button className="button ghost" type="button" onClick={showAll}>Clear</button>
+            </form>
+          ))}
 
           {orders?.length > 0 && (
             <>

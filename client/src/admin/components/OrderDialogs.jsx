@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '../AuthContext.jsx';
+import { formatBdt } from '../format.js';
 import { Dialog } from './Dialog.jsx';
 
 /** Dhaka wall-clock "YYYY-MM-DDTHH:mm" for a datetime-local input. */
@@ -21,6 +22,8 @@ function EditOrderForm({ order, onSaved, onCancel }) {
     postLink: order.details?.postLink || '',
     days: String(order.details?.days ?? ''),
     dailyBudgetUsd: String(order.details?.dailyBudgetUsd ?? ''),
+    profitPerUsd: String(order.profitPerUsd ?? ''),
+    campaignId: order.campaignId || '',
     processingStartedAt: dhakaLocalValue(order.processingStartedAt)
   });
   const startedInitially = dhakaLocalValue(order.processingStartedAt);
@@ -47,6 +50,8 @@ function EditOrderForm({ order, onSaved, onCancel }) {
           postLink: fields.postLink.trim(),
           days: fields.days || undefined,
           dailyBudgetUsd: fields.dailyBudgetUsd || undefined,
+          profitPerUsd: fields.profitPerUsd,
+          campaignId: fields.campaignId.trim(),
           processingStartedAtLocal: order.status === 'processing' && fields.processingStartedAt !== startedInitially
             ? fields.processingStartedAt : undefined
         }
@@ -77,12 +82,16 @@ function EditOrderForm({ order, onSaved, onCancel }) {
       <textarea id="edit-orderDescription" rows={3} maxLength={2000} value={fields.orderDescription} onChange={e => update('orderDescription', e.target.value)} />
       <label htmlFor="edit-postLink">Facebook video link</label>
       {text('postLink', { type: 'url', maxLength: 2000, placeholder: 'https://www.facebook.com/...' })}
+      <label htmlFor="edit-campaignId">Campaign ID</label>
+      {text('campaignId', { type: 'text', maxLength: 100, autoComplete: 'off' })}
       {renewals.length > 0 && <p className="offline-budget-total">These two fields change the ad before its renewals. Renewed days stay as they are.</p>}
       <label htmlFor="edit-days">Duration (days)</label>
       {text('days', { type: 'number', min: 1, max: 365, step: 1 })}
       <label htmlFor="edit-dailyBudgetUsd">Daily boost budget (USD)</label>
       {text('dailyBudgetUsd', { type: 'number', min: order.details?.source === 'admin_offline' ? 0.01 : 2, max: 1000, step: 0.01 })}
       <p className="offline-budget-total" aria-live="polite">{renewals.length ? 'Ad budget before renewal' : 'Total ad budget'}: <strong>{totalBudget}</strong></p>
+      <label htmlFor="edit-profitPerUsd">Profit per dollar (৳)</label>
+      {text('profitPerUsd', { type: 'number', min: 0, max: 1000, step: 0.01 })}
       {order.status === 'processing' && (
         <>
           <label htmlFor="edit-processingStartedAt">Processing started (Bangladesh time)</label>
@@ -173,7 +182,7 @@ const OFFLINE_MESSAGES = [
 
 function OfflineOrderForm({ onCreated, onCancel }) {
   const { request } = useAuth();
-  const [fields, setFields] = useState({ customerName: '', customerPhone: '', orderDescription: '', facebookVideoLink: '', durationDays: '1', dailyBudgetUsd: '2' });
+  const [fields, setFields] = useState({ customerName: '', customerPhone: '', orderDescription: '', facebookVideoLink: '', campaignId: '', durationDays: '1', dailyBudgetUsd: '2', profitPerUsd: '' });
   const [messages, setMessages] = useState(() => OFFLINE_MESSAGES.map(([type]) => type));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -202,8 +211,10 @@ function OfflineOrderForm({ onCreated, onCancel }) {
           customerName: fields.customerName.trim(),
           orderDescription: fields.orderDescription.trim(),
           facebookVideoLink: link,
+          campaignId: fields.campaignId.trim(),
           durationDays: Number(fields.durationDays),
           dailyBudgetUsd: Number(fields.dailyBudgetUsd),
+          profitPerUsd: fields.profitPerUsd,
           whatsappMessages: messages
         }
       });
@@ -227,11 +238,16 @@ function OfflineOrderForm({ onCreated, onCancel }) {
       <textarea id="offlineOrderDescription" rows={4} maxLength={2000} placeholder="Briefly describe the service or order" value={fields.orderDescription} onChange={set('orderDescription')} />
       <label htmlFor="offlineFacebookVideo">Facebook video link *</label>
       <input id="offlineFacebookVideo" name="facebook_video_link" type="url" inputMode="url" maxLength={2000} placeholder="https://www.facebook.com/..." required value={fields.facebookVideoLink} onChange={set('facebookVideoLink')} />
+      <label htmlFor="offlineCampaignId">Campaign ID <span>(optional)</span></label>
+      <input id="offlineCampaignId" type="text" maxLength={100} autoComplete="off" placeholder="e.g. 120210000000000000" value={fields.campaignId} onChange={set('campaignId')} />
       <label htmlFor="offlineOrderDays">Duration (days) *</label>
       <input id="offlineOrderDays" type="number" min="1" max="365" required value={fields.durationDays} onChange={set('durationDays')} />
       <label htmlFor="offlineDailyBudget">Daily boost budget (USD) *</label>
       <input id="offlineDailyBudget" type="number" max="1000" step="0.01" required value={fields.dailyBudgetUsd} onChange={set('dailyBudgetUsd')} />
       <p className="offline-budget-total" aria-live="polite">Total ad budget: <strong>{`${total.toFixed(2)}`}</strong></p>
+      <label htmlFor="offlineProfit">Profit per dollar (৳) *</label>
+      <input id="offlineProfit" type="number" min="0" max="1000" step="0.01" required placeholder="e.g. 10" value={fields.profitPerUsd} onChange={set('profitPerUsd')} />
+      {fields.profitPerUsd !== '' && <p className="offline-budget-total" aria-live="polite">Total profit: <strong>{formatBdt(total * Number(fields.profitPerUsd))}</strong></p>}
       <fieldset className="offline-messages">
         <legend>
           WhatsApp messages to send
