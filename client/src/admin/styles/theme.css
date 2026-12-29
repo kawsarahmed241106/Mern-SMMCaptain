@@ -296,3 +296,43 @@ a.dash-card:hover{border-color:#33506d;background:var(--ad-card-2)}
 .admin-app .offline-order-dialog label.offline-message-option{display:flex;align-items:center;gap:9px;margin:0;padding:7px 4px;color:var(--ad-text);font-size:13px;font-weight:550;cursor:pointer}
 .admin-app .offline-order-dialog .offline-message-option input{display:inline-block;width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:var(--ad-accent);flex:none}
 @media(max-width:600px){.admin-app .offline-messages-grid{grid-template-columns:1fr}}
+
+/* Dashboard: daily boost spend */
+.boost-controls{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.boost-range{display:flex;border:1px solid var(--ad-line);border-radius:9px;overflow:hidden}
+.boost-range button{padding:7px 12px;border:0;background:transparent;color:var(--ad-text-2);font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+.boost-range button[aria-pressed=true]{background:var(--ad-accent-soft);color:#fff}
+.boost-controls input{padding:6px 10px;border:1px solid var(--ad-line);border-radius:9px;background:var(--ad-input);color:var(--ad-text);font:inherit;font-size:12px}
+.boost-error{margin:0 0 14px;font-size:12px;color:var(--ad-red)}
+.boost-totals{display:flex;flex-wrap:wrap;gap:14px 44px;margin:0 0 24px}
+.boost-totals dt{font-size:12px;color:var(--ad-muted)}
+.boost-totals dd{margin:8px 0 0;font-size:20px;font-weight:700;line-height:1;color:var(--ad-text-2)}
+.boost-totals div:first-child dd{font-size:30px;color:#fff}
+.boost-totals div{display:flex;flex-direction:column;justify-content:space-between}
+.boost-body{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:28px}
+.boost-chart{display:flex;gap:10px;height:220px;padding:8px 0 26px}
+.boost-axis{display:flex;flex-direction:column;justify-content:space-between;margin:-7px 0;font-size:11px;line-height:14px;text-align:right;color:var(--ad-muted);font-variant-numeric:tabular-nums}
+.boost-plot{flex:1;min-width:0;display:flex;border-bottom:1px solid var(--ad-line);background:linear-gradient(var(--ad-line-soft),var(--ad-line-soft)) top/100% 1px no-repeat,linear-gradient(var(--ad-line-soft),var(--ad-line-soft)) center/100% 1px no-repeat}
+.boost-day{position:relative;flex:1;min-width:0;display:flex;align-items:flex-end;justify-content:center;padding:0 1px;border:0;background:transparent;font:inherit;cursor:pointer}
+.boost-bar{width:100%;max-width:24px;border-radius:4px 4px 0 0;background:var(--ad-accent);opacity:.55;transition:height .3s ease,opacity .15s}
+.boost-day:hover .boost-bar,.boost-day[aria-pressed=true] .boost-bar{opacity:1}
+.boost-day:focus-visible{outline:2px solid var(--ad-accent-2);outline-offset:1px;border-radius:4px}
+.boost-label{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);font-size:11px;white-space:nowrap;color:var(--ad-muted)}
+.boost-day[aria-pressed=true] .boost-label{color:#fff}
+.boost-tip{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);display:none;padding:7px 10px;border:1px solid var(--ad-line);border-radius:8px;background:var(--ad-card-2);color:var(--ad-text-2);font-size:11px;white-space:nowrap;pointer-events:none}
+.boost-tip.is-start{left:0;transform:none}
+.boost-tip.is-end{left:auto;right:0;transform:none}
+.boost-tip strong{display:block;font-size:13px;color:#fff}
+.boost-day:hover .boost-tip,.boost-day:focus-visible .boost-tip{display:block}
+.boost-detail-head{display:flex;justify-content:space-between;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--ad-line);font-size:13px;color:var(--ad-text-2)}
+.boost-detail-head strong{color:#fff}
+.boost-detail ul{max-height:176px;margin:0;padding:0;overflow-y:auto;list-style:none}
+.boost-detail li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 4px 10px 0;border-bottom:1px solid var(--ad-line-soft);font-size:13px}
+.boost-detail li div{min-width:0}
+.boost-detail li div strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ad-text)}
+.boost-detail li div span{display:block;margin-top:4px;font-size:12px;color:var(--ad-muted)}
+.boost-detail li b,.boost-detail-head strong{font-variant-numeric:tabular-nums}
+.boost-foot{margin:14px 0 0;font-size:12px;color:var(--ad-muted)}
+.boost-foot strong{color:var(--ad-text-2)}
+@media(max-width:900px){.boost-body{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.boost .dash-card-heading{flex-direction:column}.boost-controls{justify-content:flex-start}}

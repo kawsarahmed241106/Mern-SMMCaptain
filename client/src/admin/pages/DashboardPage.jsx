@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
+import { BoostSpendCard } from '../components/BoostSpendCard.jsx';
 import { Icon } from '../components/icons.jsx';
 import { formatDate, formatUsd, statusLabel } from '../format.js';
 
@@ -81,6 +82,8 @@ export default function DashboardPage() {
           value={data ? wa.sentToday : '—'}
           note={data ? `sent today · ${wa.scheduled} scheduled${wa.failedThisWeek ? ` · ${wa.failedThisWeek} failed (7 days)` : ''}` : ' '} />
       </div>
+
+      <BoostSpendCard />
 
       <div className="dash-grid dash-columns">
         <section className="dash-card">

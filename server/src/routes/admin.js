@@ -6,6 +6,7 @@ import { budgetSummary, createOfflineOrder, deleteOrder, listOrders, updateOrder
 
 import whatsappRoutes from './whatsapp.js';
 import { dashboardSummary } from '../services/dashboardService.js';
+import { boostSpend } from '../services/boostSpendService.js';
 import { getAdminPaymentView, savePaymentConfig, testPaymentConfig } from '../services/uddoktapayService.js';
 
 const router = Router();
@@ -17,6 +18,7 @@ router.use((_req, res, next) => {
 
 // Site settings
 router.get('/dashboard', async (_req, res) => res.json(await dashboardSummary()));
+router.get('/boost-spend', async (req, res) => res.json(await boostSpend({ from: req.query.from, to: req.query.to, count: req.query.days })));
 router.get('/settings', async (_req, res) => res.json({ settings: await getSettings() }));
 router.put('/settings', async (req, res) => res.json({ settings: await saveSettings(req.body?.settings) }));
 router.put('/settings/invoice-defaults', async (req, res) => res.json({ settings: await saveInvoiceDefaults(req.body ?? {}) }));
