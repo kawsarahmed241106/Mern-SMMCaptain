@@ -6,6 +6,7 @@ export const TYPE_LABELS = {
   order_completed: 'Completed',
   order_partial: 'Partial',
   order_cancelled: 'Cancelled',
+  order_renewed: 'Renewed',
   expiry_reminder: 'Expiry reminder',
   custom: 'Custom',
   test: 'Template test'

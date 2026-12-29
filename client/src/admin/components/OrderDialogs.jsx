@@ -29,6 +29,7 @@ function EditOrderForm({ order, onSaved, onCancel }) {
 
   const update = (name, value) => setFields(current => ({ ...current, [name]: value }));
 
+  const renewals = order.renewals ?? [];
   const totalBudget = Number(fields.days) && Number(fields.dailyBudgetUsd) ? `$${(Number(fields.days) * Number(fields.dailyBudgetUsd)).toFixed(2)}` : '—';
 
   async function handleSubmit(event) {
@@ -76,11 +77,12 @@ function EditOrderForm({ order, onSaved, onCancel }) {
       <textarea id="edit-orderDescription" rows={3} maxLength={2000} value={fields.orderDescription} onChange={e => update('orderDescription', e.target.value)} />
       <label htmlFor="edit-postLink">Facebook video link</label>
       {text('postLink', { type: 'url', maxLength: 2000, placeholder: 'https://www.facebook.com/...' })}
+      {renewals.length > 0 && <p className="offline-budget-total">These two fields change the ad before its renewals. Renewed days stay as they are.</p>}
       <label htmlFor="edit-days">Duration (days)</label>
       {text('days', { type: 'number', min: 1, max: 365, step: 1 })}
       <label htmlFor="edit-dailyBudgetUsd">Daily boost budget (USD)</label>
       {text('dailyBudgetUsd', { type: 'number', min: order.details?.source === 'admin_offline' ? 0.01 : 2, max: 1000, step: 0.01 })}
-      <p className="offline-budget-total" aria-live="polite">Total ad budget: <strong>{totalBudget}</strong></p>
+      <p className="offline-budget-total" aria-live="polite">{renewals.length ? 'Ad budget before renewal' : 'Total ad budget'}: <strong>{totalBudget}</strong></p>
       {order.status === 'processing' && (
         <>
           <label htmlFor="edit-processingStartedAt">Processing started (Bangladesh time)</label>

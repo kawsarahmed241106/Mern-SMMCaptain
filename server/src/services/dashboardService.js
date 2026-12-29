@@ -2,6 +2,7 @@ import { Order, WhatsAppMessage } from '../models/index.js';
 import { ORDER_STATUSES } from '../models/Order.js';
 import { budgetSummary } from './adminOrderService.js';
 import { getActiveProvider } from './whatsapp/configService.js';
+import { campaignSummary } from '../utils/campaign.js';
 import { round2 } from '../utils/validate.js';
 
 const DHAKA_OFFSET_MS = 6 * 60 * 60 * 1000;
@@ -36,7 +37,7 @@ export async function dashboardSummary(now = Date.now()) {
       }
     ]),
     Order.find(paid).sort({ createdAt: -1 }).limit(6)
-      .select('orderNumber status createdAt customerPhone details.customerName details.days details.dailyBudgetUsd paymentMethod')
+      .select('orderNumber status createdAt customerPhone details.customerName details.days details.dailyBudgetUsd paymentMethod renewals')
       .lean(),
     budgetSummary(now),
     WhatsAppMessage.aggregate([
@@ -73,6 +74,7 @@ export async function dashboardSummary(now = Date.now()) {
       customerPhone: order.customerPhone,
       days: order.details?.days ?? null,
       dailyBudgetUsd: order.details?.dailyBudgetUsd ?? null,
+      renewed: order.renewals?.length ? { totalDays: campaignSummary(order)?.totalDays, totalUsd: campaignSummary(order)?.totalUsd } : null,
       offline: order.paymentMethod === 'offline'
     })),
     whatsapp: {

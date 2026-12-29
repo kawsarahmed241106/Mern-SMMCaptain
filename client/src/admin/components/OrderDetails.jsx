@@ -60,13 +60,16 @@ const ONLINE_SECTIONS = [
   ['Confirmation', [['termsAccepted', 'Terms accepted']]]
 ];
 
-function DetailSection({ title, details, fields }) {
+// On a renewed order these describe the ad before its renewals.
+const ORIGINAL_ONLY = ['days', 'dailyBudgetUsd', 'totalBudgetUsd', 'totalBudgetBdt'];
+
+function DetailSection({ title, details, fields, renewed }) {
   const rows = fields
     .map(([key, label, formatter]) => {
       const raw = details[key];
       if ((raw === null || raw === undefined || raw === '') && key !== 'ageMin') return null;
       const value = formatter ? formatter(raw, details) : displayValue(raw);
-      return value ? { label, value } : null;
+      return value ? { label: renewed && ORIGINAL_ONLY.includes(key) ? `${label} (before renewal)` : label, value } : null;
     })
     .filter(Boolean);
   if (!rows.length) return null;
@@ -82,9 +85,9 @@ function DetailSection({ title, details, fields }) {
   );
 }
 
-export function OrderDetails({ details = {} }) {
+export function OrderDetails({ details = {}, renewed = false }) {
   const sections = details.source === 'admin_offline' ? OFFLINE_SECTIONS : ONLINE_SECTIONS;
-  const rendered = sections.map(([title, fields]) => <DetailSection key={title} title={title} details={details} fields={fields} />);
+  const rendered = sections.map(([title, fields]) => <DetailSection key={title} title={title} details={details} fields={fields} renewed={renewed} />);
   const hasContent = sections.some(([, fields]) => fields.some(([key]) => details[key] !== undefined && details[key] !== null && details[key] !== ''));
   return (
     <div className="order-details-content">

@@ -20,13 +20,15 @@ export const ORDER_STATUSES = [
 export const statusLabel = value => ORDER_STATUSES.find(item => item.value === value)?.label || 'Pending';
 export const normaliseStatus = value => (ORDER_STATUSES.some(item => item.value === value) ? value : 'pending');
 
-/** Processing balance: total budget minus one daily budget per full 24 hours since processing started. */
+const plural = count => `${count} day${count === 1 ? '' : 's'}`;
+/** "$5.00 × 5 days" for one campaign period (the original ad or a renewal). */
+export const periodText = period => `${formatUsd(period.dailyUsd)} × ${plural(period.days)}`;
+
+/** Processing balance: every period's budget minus one daily budget per full 24 hours it has run. */
 export function getRemainingBalance(order, now = Date.now()) {
-  const dailyBudget = Number(order.details?.dailyBudgetUsd);
-  const days = Number(order.details?.days);
-  const startedAt = order.processingStartedAt ? new Date(order.processingStartedAt).getTime() : now;
-  if (order.status !== 'processing' || !Number.isFinite(dailyBudget) || dailyBudget < 0 ||
-      !Number.isInteger(days) || days < 1 || !Number.isFinite(startedAt)) return null;
-  const elapsedDays = Math.max(0, Math.floor((now - startedAt) / 86400000));
-  return Math.max(0, dailyBudget * days - dailyBudget * Math.min(days, elapsedDays));
+  if (order.status !== 'processing' || !order.campaign) return null;
+  return order.campaign.periods.reduce((sum, { startsAt, runDays, dailyUsd }) => {
+    const elapsed = Math.max(0, Math.floor((now - (startsAt ?? now)) / 86400000));
+    return sum + dailyUsd * Math.max(0, runDays - elapsed);
+  }, 0);
 }

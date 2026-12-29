@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireAdmin } from '../middleware/auth.js';
 import { getSettings, saveInvoiceDefaults, saveSettings } from '../services/settingsService.js';
-import { changeOrderStatus } from '../services/orderLifecycleService.js';
+import { changeOrderStatus, renewOrder } from '../services/orderLifecycleService.js';
 import { budgetSummary, createOfflineOrder, deleteOrder, listOrders, updateOrder } from '../services/adminOrderService.js';
 
 import whatsappRoutes from './whatsapp.js';
@@ -36,6 +36,7 @@ router.patch('/orders/:id/status', async (req, res) => {
   const { status, cancellationReason, partialReason, statusNote } = req.body ?? {};
   res.json({ order: await changeOrderStatus(req.params.id, status, { cancellationReason, partialReason, statusNote }) });
 });
+router.post('/orders/:id/renew', async (req, res) => res.json({ order: await renewOrder(req.params.id, req.body ?? {}, req.admin) }));
 router.patch('/orders/:id', async (req, res) => res.json({ order: await updateOrder(req.params.id, req.body ?? {}) }));
 router.delete('/orders/:id', async (req, res) => {
   const order = await deleteOrder(req.params.id, req.admin, req.body?.password);

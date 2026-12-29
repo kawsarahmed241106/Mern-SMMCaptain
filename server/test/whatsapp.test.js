@@ -304,10 +304,10 @@ describe('templates', () => {
     assert.equal(text, 'Hi Rahim\nBye');
   });
 
-  it('lists all six templates with variables', async () => {
+  it('lists all templates with variables', async () => {
     const res = await admin('get', '/whatsapp/templates').expect(200);
     assert.deepEqual(res.body.templates.map(t => t.key).sort(), [
-      'expiry_reminder', 'order_cancelled', 'order_completed', 'order_confirmation', 'order_partial', 'order_processing'
+      'expiry_reminder', 'order_cancelled', 'order_completed', 'order_confirmation', 'order_partial', 'order_processing', 'order_renewed'
     ]);
     assert.ok(res.body.variables.some(([name]) => name === 'expected_completion_time'));
   });

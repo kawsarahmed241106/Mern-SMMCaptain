@@ -7,6 +7,7 @@ import {
   getRemainingBalance,
   normaliseStatus,
   ORDER_STATUSES,
+  periodText,
   statusLabel
 } from '../format.js';
 import { OrderDetails } from './OrderDetails.jsx';
@@ -24,17 +25,17 @@ function remainingText(ms) {
 }
 
 function OrderTimer({ order, now }) {
-  const days = Number(order.details?.days);
+  const days = order.campaign?.totalDays;
   const items = [];
   if (order.processingStartedAt) items.push(['Order start', formatDate(order.processingStartedAt)]);
-  if (Number.isInteger(days) && days > 0 && order.processingStartedAt) items.push(['Duration', `${days} day${days === 1 ? '' : 's'}`]);
+  if (days && order.processingStartedAt) items.push(['Duration', `${days} day${days === 1 ? '' : 's'}`]);
   if (order.status !== 'partial' && order.completionAt) {
     const at = new Date(order.completionAt);
     items.push(['Expected completion date', dhakaDate.format(at)]);
     items.push(['Expected completion time', `${dhakaTime.format(at)} (Bangladesh time)`]);
     if (order.status === 'processing') {
       items.push(['Remaining time', remainingText(at.getTime() - now)]);
-      const reminder = new Date(at.getTime() - (days === 1 ? 6 : 24) * 3600000);
+      const reminder = new Date(at.getTime() - (order.campaign?.reminderHours ?? 24) * 3600000);
       items.push(['Expiry reminder', reminder.getTime() > now ? formatDate(reminder) : 'Sent or due now']);
     }
   }
@@ -48,6 +49,18 @@ function OrderTimer({ order, now }) {
   if (['partial', 'cancelled'].includes(order.status) && order.statusNote) items.push(['Additional info', order.statusNote]);
   if (!items.length) return null;
   return <div className="order-timer">{items.map(([label, value]) => <p key={label}>{`${label}: ${value}`}</p>)}</div>;
+}
+
+/** Previous ad + renewals = total, once an order has been renewed. */
+function RenewalSummary({ campaign }) {
+  return (
+    <dl className="renew-summary">
+      {campaign.periods.map((period, index) => (
+        <div key={index}><dt>{index ? `Renewal ${index}` : 'Previous ad'}: {periodText(period)}</dt><dd>{formatUsd(period.totalUsd)}</dd></div>
+      ))}
+      <div className="is-total"><dt>Total ({campaign.totalDays} days)</dt><dd>{formatUsd(campaign.totalUsd)}</dd></div>
+    </dl>
+  );
 }
 
 const REASON_FORMS = {
@@ -65,7 +78,7 @@ const REASON_FORMS = {
   }
 };
 
-export function OrderCard({ order, now, onOrderChange, onEdit, onDelete }) {
+export function OrderCard({ order, now, onOrderChange, onEdit, onDelete, onRenew }) {
   const { request } = useAuth();
   const status = normaliseStatus(order.status);
   const [selectValue, setSelectValue] = useState(status);
@@ -75,6 +88,7 @@ export function OrderCard({ order, now, onOrderChange, onEdit, onDelete }) {
   const [busy, setBusy] = useState(false);
   const isOffline = order.details?.source === 'admin_offline' || order.paymentMethod === 'offline';
   const reasonForm = REASON_FORMS[selectValue];
+  const canRenew = ['processing', 'completed'].includes(status) && order.campaign;
 
   async function saveStatus(nextStatus, extra = {}) {
     setBusy(true);
@@ -133,12 +147,14 @@ export function OrderCard({ order, now, onOrderChange, onEdit, onDelete }) {
         </div>
         <div className="order-head-actions">
           <span className={`order-status status-${status}`} aria-label={`Order status: ${statusLabel(status)}`}>{statusLabel(status)}</span>
+          {canRenew && <button className="renew-order-button" type="button" onClick={() => onRenew(order)}>Ads Renew</button>}
           <button className="delete-order-button" type="button" onClick={() => onDelete(order)}>Delete order</button>
           <button className="edit-order-button" type="button" onClick={() => onEdit(order)}>Edit order</button>
         </div>
       </div>
 
       <OrderTimer order={order} now={now} />
+      {order.renewals?.length > 0 && order.campaign && <RenewalSummary campaign={order.campaign} />}
 
       <div className="order-status-control">
         <label>Order status</label>
@@ -170,7 +186,7 @@ export function OrderCard({ order, now, onOrderChange, onEdit, onDelete }) {
 
       <details>
         <summary>View campaign details</summary>
-        <OrderDetails details={order.details ?? {}} />
+        <OrderDetails details={order.details ?? {}} renewed={order.renewals?.length > 0} />
       </details>
     </article>
   );

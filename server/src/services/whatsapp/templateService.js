@@ -1,6 +1,7 @@
 import { env } from '../../config/env.js';
 import { MessageTemplate } from '../../models/index.js';
 import { badRequest, notFound } from '../../utils/httpError.js';
+import { campaignSummary } from '../../utils/campaign.js';
 import { formatDhakaDate, formatDhakaDateTime, formatDhakaTime } from '../../utils/time.js';
 
 const RESULT_VIDEO = 'https://youtu.be/uJWi-3a5Iss';
@@ -61,6 +62,27 @@ Boost Video: {{post_link}}
 🎬 বুস্টের রেজাল্ট দেখার ভিডিও: ${RESULT_VIDEO}
 
 কোনো কিছু জানার থাকলে বা সাহায্যের প্রয়োজন হলে আমাদের মেসেজ করবেন। 😊`
+  },
+  order_renewed: {
+    label: 'Order renewed (Ads Renew)',
+    trigger: 'An admin renews an order from its order card.',
+    body: `🔄 আপনার Boost / Ad Campaign সফলভাবে রিনিউ করা হয়েছে!
+
+👤 {{customer_name}}
+🆔 Order ID: {{order_id}}
+➕ নতুন মেয়াদ: {{renewed_days}}
+💵 নতুন দৈনিক বাজেট: {{renewed_daily_budget}}
+💰 রিনিউ বাজেট: {{renewed_budget}}
+
+📋 সম্পূর্ণ ক্যাম্পেইন:
+{{budget_breakdown}}
+💰 সর্বমোট: {{total_budget}} ({{total_duration}})
+🏁 সম্ভাব্য সমাপ্তি: {{expected_completion_date}}, {{expected_completion_time}}
+🔗 Boost Video Link: {{post_link}}
+
+কোনো কিছু জানার থাকলে বা সাহায্যের প্রয়োজন হলে আমাদের মেসেজ করবেন।
+
+ধন্যবাদ ❤️`
   },
   order_completed: {
     label: 'Order completed',
@@ -133,7 +155,13 @@ export const TEMPLATE_VARIABLES = [
   ['order_details', 'Campaign summary (several lines)'],
   ['order_date', 'Order date and time'],
   ['processing_date', 'When processing started'],
-  ['order_duration', 'Duration, e.g. 3 দিন'],
+  ['order_duration', 'Duration including renewals, e.g. 3 দিন'],
+  ['renewed_days', 'Days added by the latest renewal'],
+  ['renewed_daily_budget', 'Daily budget of the latest renewal'],
+  ['renewed_budget', 'Budget of the latest renewal (daily budget × days)'],
+  ['budget_breakdown', 'Every period, one line each, e.g. $5/দিন × 5 দিন = $25'],
+  ['total_budget', 'Total budget including renewals, e.g. $49'],
+  ['total_duration', 'Total days including renewals'],
   ['expected_completion_date', 'Expected completion date'],
   ['expected_completion_time', 'Expected completion time'],
   ['reminder_hours', '24, or 6 for 1-day orders'],
@@ -170,8 +198,8 @@ function orderDetails(order) {
   const lines = [];
   if (d.platform) lines.push(`প্ল্যাটফর্ম: ${d.platform}`);
   if (d.goalLabel) lines.push(`লক্ষ্য: ${d.goalLabel}`);
-  if (Number(d.dailyBudgetUsd) > 0 && Number(d.days) > 0) {
-    lines.push(`বাজেট: ${money(d.dailyBudgetUsd, '$')}/দিন × ${d.days} দিন`);
+  for (const { dailyUsd, days } of campaignSummary(order)?.periods ?? []) {
+    if (dailyUsd > 0) lines.push(`বাজেট: ${money(dailyUsd, '$')}/দিন × ${days} দিন`);
   }
   if (d.orderDescription) lines.push(String(d.orderDescription));
   return lines.join('\n');
@@ -180,7 +208,9 @@ function orderDetails(order) {
 /** Values for every placeholder, built from an order (or sample data). */
 export function orderVariables(order, extra = {}) {
   const d = order.details || {};
-  const days = Number(d.days);
+  const campaign = campaignSummary(order);
+  const renewed = order.renewals?.length ? campaign?.periods.at(-1) : null;
+  const duration = campaign ? `${campaign.totalDays} দিন` : '';
   return {
     customer_name: d.customerName || 'সম্মানিত গ্রাহক',
     order_id: order.orderNumber || '',
@@ -189,10 +219,17 @@ export function orderVariables(order, extra = {}) {
     order_details: orderDetails(order),
     order_date: formatDhakaDateTime(order.createdAt),
     processing_date: formatDhakaDateTime(order.processingStartedAt),
-    order_duration: Number.isInteger(days) && days > 0 ? `${days} দিন` : '',
+    order_duration: duration,
+    renewed_days: renewed ? `${renewed.days} দিন` : '',
+    renewed_daily_budget: renewed ? money(renewed.dailyUsd, '$') : '',
+    renewed_budget: renewed ? money(renewed.totalUsd, '$') : '',
+    budget_breakdown: (campaign?.periods ?? [])
+      .map(period => `${money(period.dailyUsd, '$')}/দিন × ${period.days} দিন = ${money(period.totalUsd, '$')}`).join('\n'),
+    total_budget: campaign ? money(campaign.totalUsd, '$') : '',
+    total_duration: duration,
     expected_completion_date: formatDhakaDate(order.completionAt),
     expected_completion_time: formatDhakaTime(order.completionAt),
-    reminder_hours: days === 1 ? '৬' : '২৪',
+    reminder_hours: campaign?.reminderHours === 6 ? '৬' : '২৪',
     partial_reason: order.partialReason || '',
     cancellation_reason: order.cancellationReason || '',
     additional_info: order.statusNote || '',
@@ -258,8 +295,8 @@ export async function saveTemplate(key, { enabled, body }) {
   return (await listTemplates()).find(template => template.key === key);
 }
 
-/** A realistic order used for template previews and test messages. */
-export function sampleOrder() {
+/** A realistic order used for template previews and test messages; `renewed` adds a renewal to it. */
+export function sampleOrder({ renewed = false } = {}) {
   const now = Date.now();
   return {
     orderNumber: 'SC-1452',
@@ -267,7 +304,8 @@ export function sampleOrder() {
     status: 'processing',
     paymentAmount: 2250,
     processingStartedAt: new Date(now),
-    completionAt: new Date(now + 3 * 86400000),
+    completionAt: new Date(now + (renewed ? 7 : 3) * 86400000),
+    renewals: renewed ? [{ days: 4, dailyBudgetUsd: 4 }] : [],
     partialReason: 'পেজের অ্যাক্সেস পাওয়া যায়নি',
     cancellationReason: 'পোস্টটি Facebook-এর নীতিমালা অনুযায়ী বুস্ট করা যায়নি',
     statusNote: 'বাকি টাকা রিফান্ড করা হবে।',

@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { campaignSummary } from '../utils/campaign.js';
 import { baseSchemaOptions } from './plugins.js';
 
 export const ORDER_STATUSES = ['pending', 'processing', 'partial', 'completed', 'cancelled'];
@@ -37,10 +38,24 @@ const orderSchema = new mongoose.Schema(
     statusChangedAt: { type: Date, default: null },
     // WhatsApp message types this order may send, chosen by the admin for offline orders.
     // Absent (online orders) = every message.
-    whatsappMessages: { type: [String], default: undefined }
+    whatsappMessages: { type: [String], default: undefined },
+    // Ads Renew: extra days after the original period (details.days × details.dailyBudgetUsd).
+    renewals: [{
+      _id: false,
+      days: { type: Number, required: true },
+      dailyBudgetUsd: { type: Number, required: true },
+      renewedAt: { type: Date, required: true },
+      renewedBy: { type: String, default: null },
+      // Only when a completed order was renewed: its campaign had ended and started again.
+      previousEndedAt: { type: Date, default: null },
+      restartedAt: { type: Date, default: null }
+    }]
   },
   baseSchemaOptions
 );
+
+// Periods and totals including renewals (utils/campaign.js), part of every order response.
+orderSchema.virtual('campaign').get(function campaign() { return campaignSummary(this); });
 
 orderSchema.index({ paymentStatus: 1, createdAt: -1 });
 orderSchema.index({ status: 1, completionAt: 1 });

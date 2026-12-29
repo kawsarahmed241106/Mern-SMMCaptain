@@ -8,6 +8,7 @@ import { badRequest, conflict, notFound } from '../../utils/httpError.js';
 import { logger } from '../../utils/logger.js';
 import { toWhatsappNumber } from '../../utils/phone.js';
 import { DAY_MS, HOUR_MS, parseDhakaLocal } from '../../utils/time.js';
+import { campaignSummary } from '../../utils/campaign.js';
 import { cleanString } from '../../utils/validate.js';
 import { getActiveProvider } from './configService.js';
 import { ProviderError } from './providers.js';
@@ -27,6 +28,7 @@ const REQUIRED_STATUS = {
   order_completed: 'completed',
   order_partial: 'partial',
   order_cancelled: 'cancelled',
+  order_renewed: 'processing',
   expiry_reminder: 'processing'
 };
 
@@ -60,8 +62,11 @@ async function createMessage(fields) {
 /** Order messages an admin can switch on or off for an offline order. */
 export const ORDER_MESSAGE_TYPES = ['order_confirmation', 'order_processing', 'expiry_reminder', 'order_completed', 'order_cancelled', 'order_partial'];
 
-/** Online orders send every message; an offline order only the ones the admin picked. */
-export const orderAllowsMessage = (order, type) => !Array.isArray(order.whatsappMessages) || order.whatsappMessages.includes(type);
+/**
+ * Online orders send every message; an offline order only the ones the admin picked.
+ * The renewal message is not on that list: the admin decides it each time they renew.
+ */
+export const orderAllowsMessage = (order, type) => type === 'order_renewed' || !Array.isArray(order.whatsappMessages) || order.whatsappMessages.includes(type);
 
 export async function notifyOrder(order, type, eventTime = order.statusChangedAt || order.createdAt) {
   if (!orderAllowsMessage(order, type)) return null;
@@ -91,8 +96,7 @@ export async function notifyOrder(order, type, eventTime = order.statusChangedAt
 /** When the reminder for this completion time is due: 24 h before, or 6 h before for 1-day orders. */
 export function reminderTimeFor(order) {
   if (!order.completionAt) return null;
-  const days = Number(order.details?.days);
-  const lead = days === 1 ? 6 * HOUR_MS : DAY_MS;
+  const lead = (campaignSummary(order)?.reminderHours ?? 24) * HOUR_MS;
   return new Date(new Date(order.completionAt).getTime() - lead);
 }
 
@@ -396,7 +400,7 @@ export async function sendTestTemplate({ body, phone, orderNumber }, admin) {
     type: 'test',
     phone: recipient,
     title: 'Template test',
-    body: renderTemplate(text, orderVariables(order || sampleOrder())),
+    body: renderTemplate(text, orderVariables(order || sampleOrder({ renewed: /\{\{\s*renewed_/.test(text) }))),
     createdBy: admin?.email || 'admin'
   });
   return message;

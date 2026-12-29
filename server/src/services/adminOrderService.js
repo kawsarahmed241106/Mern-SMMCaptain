@@ -3,7 +3,8 @@ import { Order, WhatsAppMessage } from '../models/index.js';
 import { badRequest, conflict, forbidden, notFound } from '../utils/httpError.js';
 import { digitsOnly, normalizeAdminPhone } from '../utils/phone.js';
 import { cleanString, isFacebookVideoLink, isMoneyString, isWholeDays, round2 } from '../utils/validate.js';
-import { DAY_MS, parseDhakaLocal } from '../utils/time.js';
+import { campaignEnd, campaignSummary, remainingBudget } from '../utils/campaign.js';
+import { parseDhakaLocal } from '../utils/time.js';
 import { nextOrderNumber } from './orderNumberService.js';
 import { afterOrderCreated, afterScheduleChange } from './orderAutomation.js';
 import { toWhatsappNumber } from '../utils/phone.js';
@@ -37,21 +38,13 @@ export async function listOrders({ search } = {}) {
 /** Remaining USD budget: all pending orders, plus processing balances that drop by one daily budget every 24 hours. */
 export async function budgetSummary(now = Date.now()) {
   const orders = await Order.find({ paymentStatus: 'paid', status: { $in: ['pending', 'processing'] } })
-    .select('status details processingStartedAt')
+    .select('status details processingStartedAt renewals')
     .lean();
   let pendingAdBudget = 0;
   let processingRemainingBalance = 0;
   for (const order of orders) {
-    const daily = isMoneyString(order.details?.dailyBudgetUsd) ? Number(order.details.dailyBudgetUsd) : 0;
-    const days = isWholeDays(order.details?.days) && Number(order.details.days) >= 1 && Number(order.details.days) <= 365
-      ? Number(order.details.days) : 0;
-    if (order.status === 'pending') {
-      pendingAdBudget += daily * days;
-    } else {
-      const started = order.processingStartedAt ? new Date(order.processingStartedAt).getTime() : now;
-      const elapsedDays = Math.max(0, Math.floor((now - started) / DAY_MS));
-      processingRemainingBalance += Math.max(daily * days - daily * Math.min(days, elapsedDays), 0);
-    }
+    if (order.status === 'pending') pendingAdBudget += campaignSummary(order)?.totalUsd ?? 0;
+    else processingRemainingBalance += remainingBudget(order, now);
   }
   return { pendingAdBudget: round2(pendingAdBudget), processingRemainingBalance: round2(processingRemainingBalance) };
 }
@@ -111,10 +104,12 @@ export async function updateOrder(orderId, input) {
 
   const startedAt = update.processingStartedAt || order.processingStartedAt;
   if (order.status === 'processing' && startedAt && Number(details.days) >= 1) {
-    update.completionAt = new Date(startedAt.getTime() + Number(details.days) * DAY_MS);
+    const restart = order.renewals.find(renewal => renewal.restartedAt);
+    if (restart && startedAt > restart.previousEndedAt) throw badRequest('The start time must be before the order was renewed.');
+    update.completionAt = campaignEnd({ details, renewals: order.renewals, processingStartedAt: startedAt, status: 'processing' }) ?? order.completionAt;
   }
 
-  const saved = await Order.findOneAndUpdate({ _id: order._id, status: order.status }, { $set: update }, { returnDocument: 'after' });
+  const saved = await Order.findOneAndUpdate({ _id: order._id, status: order.status, [`renewals.${order.renewals.length}`]: { $exists: false } }, { $set: update }, { returnDocument: 'after' });
   if (!saved) throw conflict('This order was changed by someone else. Refresh and try again.');
 
   // Messages still waiting to be sent go to the new number.

@@ -124,7 +124,7 @@ export default function DashboardPage() {
                   <strong>{order.orderNumber}{order.customerName ? ` — ${order.customerName}` : ''}</strong>
                   <span>
                     {order.offline ? 'Offline' : 'Online'}
-                    {order.days && order.dailyBudgetUsd ? ` · ${order.days} day${Number(order.days) === 1 ? '' : 's'} × $${order.dailyBudgetUsd}` : ''}
+                    {order.renewed ? ` · Renewed · ${order.renewed.totalDays} days · ${formatUsd(order.renewed.totalUsd)}` : order.days && order.dailyBudgetUsd ? ` · ${order.days} day${Number(order.days) === 1 ? '' : 's'} × $${order.dailyBudgetUsd}` : ''}
                     {' · '}{shortDate(order.createdAt)}
                   </span>
                 </div>

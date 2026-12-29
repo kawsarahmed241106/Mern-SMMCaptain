@@ -336,3 +336,18 @@ a.dash-card:hover{border-color:#33506d;background:var(--ad-card-2)}
 .boost-foot strong{color:var(--ad-text-2)}
 @media(max-width:900px){.boost-body{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.boost .dash-card-heading{flex-direction:column}.boost-controls{justify-content:flex-start}}
+
+/* Ads Renew */
+.admin-app .renew-order-button{min-height:34px;padding:6px 12px;border:1px solid var(--ad-accent);border-radius:8px;background:var(--ad-accent-soft);color:var(--ad-accent-2);font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+.admin-app .renew-order-button:hover{background:var(--ad-accent);color:#041520}
+.admin-app .renew-summary{margin:14px 0;padding:6px 14px;border:1px solid var(--ad-line-soft);border-radius:10px;background:var(--ad-input);font-size:12px}
+.admin-app .renew-summary div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;color:var(--ad-text-2)}
+.admin-app .renew-summary dt,.admin-app .renew-summary dd{margin:0}
+.admin-app .renew-summary dd{font-variant-numeric:tabular-nums}
+.admin-app .renew-summary .is-new{color:var(--ad-accent-2)}
+.admin-app .renew-summary .is-total{border-top:1px solid var(--ad-line);color:#fff;font-weight:700}
+.admin-app .renew-modes{display:flex;flex-wrap:wrap;gap:4px 22px;margin:0;padding:0;border:0}
+.admin-app .renew-modes legend{margin-bottom:4px;padding:0;color:var(--ad-text-2);font-size:12px;font-weight:750}
+.admin-app .edit-order-dialog .renew-modes label,.admin-app .edit-order-dialog .renew-notify{display:flex;align-items:center;gap:9px;margin:0;padding:7px 0;color:var(--ad-text);font-size:13px;font-weight:550;cursor:pointer}
+.admin-app .edit-order-dialog .renew-modes input,.admin-app .edit-order-dialog .renew-notify input{display:inline-block;flex:none;width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:var(--ad-accent)}
+@media(max-width:600px){.admin-app .order-head{grid-template-columns:minmax(0,1fr)}.admin-app .order-head-actions{flex-flow:row wrap;align-items:center;justify-content:flex-start}}

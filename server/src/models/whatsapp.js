@@ -9,6 +9,7 @@ export const MESSAGE_TYPES = [
   'order_completed',
   'order_partial',
   'order_cancelled',
+  'order_renewed',
   'expiry_reminder',
   'custom',
   'test'

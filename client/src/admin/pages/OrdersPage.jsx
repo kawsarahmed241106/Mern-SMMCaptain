@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../AuthContext.jsx';
 import { OrderCard } from '../components/OrderCard.jsx';
 import { DeleteOrderDialog, EditOrderDialog, OfflineOrderDialog } from '../components/OrderDialogs.jsx';
+import { RenewOrderDialog } from '../components/RenewOrderDialog.jsx';
 import { InvoiceView } from '../components/InvoiceView.jsx';
 import { formatUsd, normaliseStatus, ORDER_STATUSES } from '../format.js';
 
@@ -28,6 +29,7 @@ export default function OrdersPage() {
   const [loading, setLoading] = useState(false);
   const [editing, setEditing] = useState(null);
   const [deleting, setDeleting] = useState(null);
+  const [renewing, setRenewing] = useState(null);
   const [offlineOpen, setOfflineOpen] = useState(false);
   const [revisions, setRevisions] = useState({});
   const tabRefs = useRef({});
@@ -96,6 +98,14 @@ export default function OrdersPage() {
     setEditing(null);
     setNotice({ text: `Order ${updated.orderNumber} updated.`, error: false });
     refreshBudget();
+  }
+
+  function handleRenewed(updated) {
+    handleEdited(updated);
+    setRenewing(null);
+    setActiveStatus(normaliseStatus(updated.status));
+    setNow(Date.now());
+    setNotice({ text: `Order ${updated.orderNumber} renewed.`, error: false });
   }
 
   function handleDeleted(deleted) {
@@ -199,7 +209,7 @@ export default function OrdersPage() {
                       <div className="order-status-group-list">
                         {visible && orders.filter(order => normaliseStatus(order.status) === item.value).map(order => (
                           <OrderCard key={`${order.id}:${revisions[order.id] || 0}`} order={order} now={now}
-                            onOrderChange={handleOrderChange} onEdit={setEditing} onDelete={setDeleting} />
+                            onOrderChange={handleOrderChange} onEdit={setEditing} onDelete={setDeleting} onRenew={setRenewing} />
                         ))}
                       </div>
                     </section>
@@ -214,6 +224,7 @@ export default function OrdersPage() {
 
       <OfflineOrderDialog open={offlineOpen} onClose={() => setOfflineOpen(false)} onCreated={handleOfflineCreated} />
       <EditOrderDialog order={editing} onClose={() => setEditing(null)} onSaved={handleEdited} />
+      <RenewOrderDialog order={renewing} onClose={() => setRenewing(null)} onRenewed={handleRenewed} />
       <DeleteOrderDialog order={deleting} onClose={() => setDeleting(null)} onDeleted={handleDeleted} />
     </>
   );

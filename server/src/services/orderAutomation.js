@@ -32,5 +32,11 @@ export async function afterStatusChange(order, previousStatus) {
   });
 }
 
+/** Ads Renew: re-plan the reminder for the new end and tell the customer (unless the admin opted out). */
+export async function afterOrderRenewed(order, { notify }) {
+  await safely(`order ${order.orderNumber} renewed: reminder`, () => scheduleExpiryReminder(order));
+  if (notify) await safely(`order ${order.orderNumber} renewed`, () => notifyOrder(order, 'order_renewed', order.renewals.at(-1).renewedAt));
+}
+
 /** Duration or start time changed: re-plan the reminder for the new completion time. */
 export const afterScheduleChange = order => safely(`order ${order.orderNumber} rescheduled`, () => scheduleExpiryReminder(order));
