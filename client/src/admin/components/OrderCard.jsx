@@ -123,7 +123,7 @@ export function OrderCard({ order, now, onOrderChange, onEdit, onDelete, onRenew
     }
     if (next === status) return;
     if (next === 'processing' && needsProfit) {
-      setSaveMessage({ text: 'Enter the profit per dollar, then start processing.', error: false });
+      setSaveMessage({ text: 'Add the profit per dollar if you want, then start processing.', error: false });
       return;
     }
     const warning = next === 'pending' && status === 'processing'
@@ -178,8 +178,8 @@ export function OrderCard({ order, now, onOrderChange, onEdit, onDelete, onRenew
         </select>
         {askProfit && (
           <form className="status-reason-fields" onSubmit={startProcessing}>
-            <label>Profit per dollar (৳) *
-              <input type="number" min="0" max="1000" step="0.01" required autoFocus placeholder="e.g. 10" value={profit} onChange={e => setProfit(e.target.value)} />
+            <label>Profit per dollar (৳) (optional)
+              <input type="number" min="0" max="1000" step="0.01" autoFocus placeholder="e.g. 10" value={profit} onChange={e => setProfit(e.target.value)} />
             </label>
             {profit !== '' && order.campaign && <p>Total profit: <strong>{formatBdt(order.campaign.totalUsd * Number(profit))}</strong> on {formatUsd(order.campaign.totalUsd)}</p>}
             <div>

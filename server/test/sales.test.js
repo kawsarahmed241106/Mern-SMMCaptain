@@ -108,6 +108,21 @@ it('keeps an optional Campaign ID on offline orders, for admins only', async () 
   assert.equal((await admin('patch', `/orders/${order.id}`).send({ campaignId: '' }).expect(200)).body.order.campaignId, null);
 });
 
+it('accepts an empty profit per dollar everywhere', async () => {
+  const order = (await offline({ profitPerUsd: '' }).expect(201)).body.order;
+  assert.equal(order.profitPerUsd, null);
+  const started = (await admin('patch', `/orders/${order.id}/status`).send({ status: 'processing', profitPerUsd: '' }).expect(200)).body.order;
+  assert.equal(started.status, 'processing');
+  assert.equal(started.profitPerUsd, null);
+  const renew = () => admin('post', `/orders/${order.id}/renew`).send({ days: 2, dailyBudgetUsd: 5, profitPerUsd: '' }).expect(200);
+  assert.equal((await renew()).body.order.renewals[0].profitPerUsd, null);
+  const profit = async () => (await admin('get', '/dashboard').expect(200)).body.newOrders.today.profit;
+  assert.deepEqual(await profit(), { totalBdt: 0, orders: 0, renewals: 0 });
+  // Adding the rate later also covers the renewal that was left empty.
+  await admin('patch', `/orders/${order.id}`).send({ profitPerUsd: '10' }).expect(200);
+  assert.deepEqual(await profit(), { totalBdt: 350, orders: 1, renewals: 1 });
+});
+
 it('finds orders by all or part of their Campaign ID', async () => {
   const first = (await offline({ campaignId: '120210000000000001' }).expect(201)).body.order;
   const second = (await offline({ campaignId: 'Eid.Sale-2' }).expect(201)).body.order;

@@ -11,6 +11,8 @@ function RenewOrderForm({ order, onRenewed, onCancel }) {
   const [days, setDays] = useState('');
   const [rate, setRate] = useState('');
   const [profit, setProfit] = useState(String(order.renewals.at(-1)?.profitPerUsd ?? order.profitPerUsd ?? ''));
+  // Left empty, a renewal uses the order's own rate, if it has one.
+  const profitRate = profit === '' ? order.profitPerUsd : Number(profit);
   const [notify, setNotify] = useState(true);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -60,15 +62,15 @@ function RenewOrderForm({ order, onRenewed, onCancel }) {
           <input id="renewRate" type="number" min={order.details?.source === 'admin_offline' ? 0.01 : 2} max="1000" step="0.01" required value={rate} onChange={e => setRate(e.target.value)} />
         </>
       )}
-      <label htmlFor="renewProfit">Profit per dollar (৳) *</label>
-      <input id="renewProfit" type="number" min="0" max="1000" step="0.01" required value={profit} onChange={e => setProfit(e.target.value)} />
+      <label htmlFor="renewProfit">Profit per dollar (৳) <span>(optional)</span></label>
+      <input id="renewProfit" type="number" min="0" max="1000" step="0.01" placeholder={order.profitPerUsd == null ? 'e.g. 10' : `Same as the order (${formatBdt(order.profitPerUsd)})`} value={profit} onChange={e => setProfit(e.target.value)} />
       <dl className="renew-summary" aria-live="polite">
         {periods.map((period, index) => (
           <div key={index}><dt>{index ? `Renewal ${index}` : 'Previous ad'}: {periodText(period)}</dt><dd>{formatUsd(period.totalUsd)}</dd></div>
         ))}
         <div className="is-new"><dt>New renewal{ready ? `: ${periodText(added)}` : ''}</dt><dd>{ready ? formatUsd(added.totalUsd) : '—'}</dd></div>
         <div className="is-total"><dt>Total ({totalDays + added.days} days)</dt><dd>{formatUsd(totalUsd + added.totalUsd)}</dd></div>
-        {ready && profit !== '' && <div><dt>Profit from this renewal</dt><dd>{formatBdt(added.totalUsd * Number(profit))}</dd></div>}
+        {ready && profitRate != null && <div><dt>Profit from this renewal</dt><dd>{formatBdt(added.totalUsd * profitRate)}</dd></div>}
       </dl>
       <label className="renew-notify"><input type="checkbox" checked={notify} onChange={e => setNotify(e.target.checked)} />Send the renewal message on WhatsApp</label>
       {error && <p className="edit-order-error" role="alert">{error}</p>}

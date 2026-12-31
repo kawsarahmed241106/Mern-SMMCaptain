@@ -245,8 +245,8 @@ function OfflineOrderForm({ onCreated, onCancel }) {
       <label htmlFor="offlineDailyBudget">Daily boost budget (USD) *</label>
       <input id="offlineDailyBudget" type="number" max="1000" step="0.01" required value={fields.dailyBudgetUsd} onChange={set('dailyBudgetUsd')} />
       <p className="offline-budget-total" aria-live="polite">Total ad budget: <strong>{`${total.toFixed(2)}`}</strong></p>
-      <label htmlFor="offlineProfit">Profit per dollar (৳) *</label>
-      <input id="offlineProfit" type="number" min="0" max="1000" step="0.01" required placeholder="e.g. 10" value={fields.profitPerUsd} onChange={set('profitPerUsd')} />
+      <label htmlFor="offlineProfit">Profit per dollar (৳) <span>(optional)</span></label>
+      <input id="offlineProfit" type="number" min="0" max="1000" step="0.01" placeholder="e.g. 10" value={fields.profitPerUsd} onChange={set('profitPerUsd')} />
       {fields.profitPerUsd !== '' && <p className="offline-budget-total" aria-live="polite">Total profit: <strong>{formatBdt(total * Number(fields.profitPerUsd))}</strong></p>}
       <fieldset className="offline-messages">
         <legend>
